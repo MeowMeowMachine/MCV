@@ -171,6 +171,7 @@ public final class TopBarClient {
             g.pose().popPose();
         }
         int below = y + q + ROOM * u;
+        UltimateClient.drawHeadCharge(g, x, y + q, q, ROOM * u, s.id()); // ultimate charge of a teammate, in the gap above the armor
         g.fill(x, below, x + q, below + ARMOR * u, 0x90000000);
         g.fill(x, below, x + q * Math.min(s.armor(), TopBar.FULL) / TopBar.FULL, below + ARMOR * u, 0xFFFFFFFF);
         if (bomb) {

@@ -169,10 +169,10 @@ final class LobbyMenu extends ChestMenu {
         }
 
         if (Ultimate.on()) {
-            put(36, icon("minecraft:paper", "Ultimate", ChatFormatting.WHITE, "For Bomb Defuse. One point per kill.", "Fixed during the match."), false, 0, null);
+            put(36, icon("minecraft:paper", "Ultimate", ChatFormatting.WHITE, "For Bomb Defuse. Points for kills, rounds, plant and defuse.", "Fixed during the match."), false, 0, null);
             for (int i = 1; i <= Ultimate.KEYS.length; i++) {
                 int id = i;
-                put(36 + i, icon(Ultimate.ICONS[i - 1], Ultimate.NAMES[i - 1] + ": " + Ultimate.cost(i) + " kills", ChatFormatting.YELLOW, Ultimate.LORE[i - 1]),
+                put(36 + i, icon(Ultimate.ICONS[i - 1], Ultimate.NAMES[i - 1] + ": " + Ultimate.cost(i) + " points", ChatFormatting.YELLOW, Ultimate.LORE[i - 1]),
                         Ultimate.choice(player) == i, 0, () -> Ultimate.choose(player, id));
             }
         }

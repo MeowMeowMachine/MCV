@@ -94,6 +94,12 @@ public final class Wind {
 
     static void reset() { speed = target = 0; }
 
+    /** For /mcv weather test wind. */
+    static String debug() {
+        boolean on = bed != null && Minecraft.getInstance().getSoundManager().isActive(bed);
+        return String.format("wind speed %.2f, bed target %.2f, bed volume %.2f, bed %s", speed, target, bed == null ? 0 : bed.getVolume(), on ? "playing" : "off");
+    }
+
     /** One loop all the time, the loudness follows the wind. Weather sound: Room makes it quiet inside a building. */
     private static final class Bed extends AbstractTickableSoundInstance {
         Bed() {

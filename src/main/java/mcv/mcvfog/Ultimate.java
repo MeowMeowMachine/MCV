@@ -102,7 +102,7 @@ public final class Ultimate {
     /** Index = id - 1. */
     static final String[] KEYS = {"artillery", "revive", "sabotage", "lockdown", "ee1d"}, NAMES = {"Artillery Strike", "Revive", "Sabotage", "Lockdown", "EE1D"},
             ICONS = {"minecraft:fire_charge", "minecraft:totem_of_undying", "minecraft:redstone_torch", "minecraft:iron_bars", "minecraft:prismarine_crystals"};
-    static final int[] COSTS = {7, 6, 6, 7, 8};
+    static final int[] COSTS = {7, 9, 7, 9, 6};
     /** Artillery orange, Revive sky blue, Sabotage purple, Lockdown yellow, EE1D silver: colour-blind safe. ACTIVE: an ultimate that runs now. */
     static final int[] COLORS = {0xE69F00, 0x56B4E9, 0xCC79A7, 0xF0E442, 0xDDDDDD};
     static final int ACTIVE = 0x3DDC84;
@@ -148,8 +148,11 @@ public final class Ultimate {
         @Override public Type<Cast> type() { return TYPE; }
     }
 
-    /** A mark on a head of the top bar. mark: kind + 8 * mode (HEAD_READY, HEAD_CASTING, HEAD_ACTIVE). */
-    record Head(UUID id, int mark) {}
+    /** A mark on a head of the top bar. mark: kind + 8 * mode (0 charging, HEAD_READY, HEAD_CASTING, HEAD_ACTIVE). part: points in % of the cost. */
+    record Head(UUID id, int mark, int part) {}
+
+    /** Charge in %: 0..100. */
+    static int part(int points, int cost) { return Mth.clamp(points * 100 / Math.max(1, cost), 0, 100); }
 
     static final int HEAD_READY = 1, HEAD_CASTING = 2, HEAD_ACTIVE = 3;
 
@@ -169,10 +172,10 @@ public final class Ultimate {
                     b.writeVarInt(v.points).writeVarInt(v.cost).writeBoolean(v.jam).writeByte(v.lock).writeByte(v.uses);
                     b.writeCollection(v.marked, (o, u) -> o.writeUUID(u));
                     b.writeVarInt(v.down);
-                    b.writeCollection(v.heads, (o, h) -> o.writeUUID(h.id).writeByte(h.mark));
+                    b.writeCollection(v.heads, (o, h) -> o.writeUUID(h.id).writeByte(h.mark).writeByte(h.part));
                 },
                 b -> new State(b.readBoolean(), b.readByte(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readByte(), b.readByte(), b.readList(o -> o.readUUID()),
-                        b.readVarInt(), b.readList(o -> new Head(o.readUUID(), o.readByte()))));
+                        b.readVarInt(), b.readList(o -> new Head(o.readUUID(), o.readByte(), o.readByte()))));
         @Override public Type<State> type() { return TYPE; }
     }
 
@@ -427,8 +430,8 @@ public final class Ultimate {
         Map<ServerPlayer, Integer> marks = new HashMap<>();
         if (counts) for (ServerPlayer q : online) if (alive(q) || active(q) > 0) {
             int mark = active(q) > 0 ? active(q) + 8 * HEAD_ACTIVE : casting(q) ? CASTS.stream().filter(c -> c.p == q).findFirst().get().kind + 8 * HEAD_CASTING
-                    : ready(q) || uses(q) > 0 ? effect(q) + 8 * HEAD_READY : 0;
-            if (mark > 0) marks.put(q, mark);
+                    : ready(q) || uses(q) > 0 ? effect(q) + 8 * HEAD_READY : effect(q); // mode 0: still charging
+            marks.put(q, mark);
         }
         for (ServerPlayer p : online) {
             boolean player = p.getTags().contains("mcv.player");
@@ -436,7 +439,7 @@ public final class Ultimate {
             boolean all = !player && Loot.score("mcv.left", p.getScoreboardName()) == 0;
             List<Head> heads = TEST_HUD.containsKey(p.getUUID()) ? testHud(p) : !Kills.sees(p) || jammed(p) ? List.of() : marks.entrySet().stream()
                     .filter(m -> headMode(m.getValue()) == HEAD_ACTIVE || all || player && m.getKey().getTeam() == p.getTeam())
-                    .map(m -> new Head(m.getKey().getUUID(), m.getValue())).sorted(Comparator.comparing(Head::id)).toList();
+                    .map(m -> new Head(m.getKey().getUUID(), m.getValue(), headMode(m.getValue()) > 0 ? 100 : part(points(m.getKey()), cost(choice(m.getKey()))))).sorted(Comparator.comparing(Head::id)).toList();
             boolean show = counts && player || test(p);
             List<UUID> seen = MARKED.keySet().stream().filter(id -> {
                 ServerPlayer q = server.getPlayerList().getPlayer(id);
@@ -1479,7 +1482,7 @@ public final class Ultimate {
             return List.of();
         }
         int mark = testMark(step);
-        return mark == 0 ? List.of() : List.of(new Head(p.getUUID(), mark));
+        return mark == 0 ? List.of() : List.of(new Head(p.getUUID(), mark, 100));
     }
 
     /** Own objectives: load.mcfunction needs no line. */

@@ -15,8 +15,9 @@ public final class UltimateCheck {
         check(Ultimate.scatter(0) == 0 && Ultimate.scatter(30) == 0 && Ultimate.scatter(90) == 5 && Ultimate.scatter(150) == 10 && Ultimate.scatter(900) == 10, "accuracy");
 
         check(same(Ultimate.Cast.CODEC, new Ultimate.Cast(Ultimate.STRIKE, -1234, 5678)), "packet cast");
+        check(Ultimate.part(3, 6) == 50 && Ultimate.part(9, 6) == 100 && Ultimate.part(0, 9) == 0 && java.util.Arrays.equals(Ultimate.COSTS, new int[]{7, 9, 7, 9, 6}), "charge under the heads, costs");
         check(same(Ultimate.State.CODEC, new Ultimate.State(true, 5, 3, 7, true, 2, 3, List.of(UUID.randomUUID()), 17,
-                List.of(new Ultimate.Head(UUID.randomUUID(), 5 + 8 * Ultimate.HEAD_ACTIVE), new Ultimate.Head(UUID.randomUUID(), 1 + 8)))), "packet state");
+                List.of(new Ultimate.Head(UUID.randomUUID(), 5 + 8 * Ultimate.HEAD_ACTIVE, 100), new Ultimate.Head(UUID.randomUUID(), 2, 44)))), "packet state");
         check(same(Ultimate.Fx.CODEC, new Ultimate.Fx(Ultimate.LOCKDOWN, Ultimate.FX_END, Ultimate.FX_VICTIM, -3.5, 64, 7.5, 9, 2)), "packet fx");
         for (int kind = 1; kind <= Ultimate.KEYS.length; kind++) for (int mode = 1; mode <= 3; mode++)
             check(Ultimate.headKind(kind + 8 * mode) == kind && Ultimate.headMode(kind + 8 * mode) == mode, "head mark " + kind + " " + mode);

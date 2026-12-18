@@ -74,8 +74,9 @@ public final class Room {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         if (inside || covered) look(mc.level, eye);
         else rays = views = 0;
-        if (!inside) heardTarget = 1;
-        else if (ticks % 5 == 0) heardTarget = loudness(way(mc.level, BlockPos.containing(eye)));
+        // Measured always, not only while the tag says inside: the server sets that tag only during a weather scene, and the
+        // wind of weather2 blows without one too (lobby, clear weather). Under open sky way() stops at the first block.
+        if (ticks % 5 == 0) heardTarget = loudness(way(mc.level, BlockPos.containing(eye)));
         if (heard != heardTarget) {
             heard += Mth.clamp(heardTarget - heard, -SWELL, SWELL);
             mc.getSoundManager().updateSourceVolume(SoundSource.WEATHER, 1); // running sounds too, the 1 is not used
@@ -215,6 +216,9 @@ public final class Room {
 
     /** 1 under open sky, 0 deep inside a building (Wind: no wind loop indoors). */
     static float outside() { return heard; }
+
+    /** For /mcv weather test wind. */
+    static String debug() { return String.format("room heard %.2f (target %.2f), weather volume x%.2f", heard, heardTarget, volume()); }
 
     /** Thunder (Thunder): full outside, through the walls as much quieter as the rain. */
     static float thunder() { return volume() / LOUD; }

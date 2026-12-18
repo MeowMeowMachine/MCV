@@ -88,7 +88,7 @@ public final class UltimateClient {
     /** Colour of a head mark, 0 = none. Casting blinks. */
     static int markColor(int mark) {
         int mode = Ultimate.headMode(mark), kind = Ultimate.headKind(mark);
-        if (mark == 0 || kind < 1 || kind > Ultimate.COLORS.length) return 0;
+        if (mode == 0 || kind < 1 || kind > Ultimate.COLORS.length) return 0; // mode 0: still charging, only the line under the head
         return mode == Ultimate.HEAD_ACTIVE || mode == Ultimate.HEAD_CASTING ? Ultimate.ACTIVE : Ultimate.COLORS[kind - 1];
     }
 
@@ -97,6 +97,17 @@ public final class UltimateClient {
         int color = markColor(head(player));
         if (color == 0) return;
         UltimateHud.headBeam(g, x - u, y - u, size + 2 * u, color, Util.getMillis() % 3600000 / 1000F);
+    }
+
+    /** Ultimate charge of a teammate: a line in the ultimate's colour in the gap under his head (x, y: its left end; w, h in screen pixels). */
+    static void drawHeadCharge(GuiGraphics g, int x, int y, int w, int h, UUID player) {
+        for (Ultimate.Head m : state.heads()) if (m.id().equals(player)) {
+            int kind = Ultimate.headKind(m.mark());
+            if (kind < 1 || kind > Ultimate.COLORS.length || h < 1) return;
+            g.fill(x, y, x + w, y + h, 0x90000000);
+            g.fill(x, y, x + w * m.part() / 100, y + h, 0xFF000000 | Ultimate.COLORS[kind - 1]);
+            return;
+        }
     }
 
     private static final Set<ResourceLocation> JAMMED_LAYERS = Set.of(VanillaGuiLayers.BOSS_OVERLAY, VanillaGuiLayers.TITLE,
