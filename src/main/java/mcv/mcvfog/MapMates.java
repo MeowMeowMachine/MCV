@@ -16,9 +16,9 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 public final class MapMates {
     private static final int PARTY = 2; // Xaero: 2 same party, 1 ally, 0 not tracked
 
-    /** Same rule as Kills.mate: the free-for-all team allows friendly fire and is no team. */
+    /** The free-for-all team is no team. */
     static int level(Player a, Player b) {
-        return a != b && a.getTeam() != null && a.isAlliedTo(b) && !a.getTeam().isAllowFriendlyFire() ? PARTY : 0;
+        return Kills.sameTeam(a, b) ? PARTY : 0;
     }
 
     @SubscribeEvent

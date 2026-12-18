@@ -236,9 +236,9 @@ public final class McvFog {
         if (victim instanceof ServerPlayer sp && Cinematic.shields(sp, e.getSource())) e.setCanceled(true);
         if (e.getSource().is(DamageTypeTags.IS_LIGHTNING) || e.getSource().getEntity() instanceof Player && frozen(victim)) e.setCanceled(true);
         if (victim instanceof ServerPlayer sp && Loot.matchRunning() && e.getSource().getEntity() == null && e.getSource().is(DamageTypeTags.IS_FIRE) && Kills.fire(sp)) e.setCanceled(true);
-        // Friendly fire: the team rule covers normal hits, this also covers gun, grenade and armor mods.
-        if (e.getSource().getEntity() instanceof Player attacker && attacker != victim && attacker.getTeam() != null
-                && attacker.isAlliedTo(victim) && !attacker.getTeam().isAllowFriendlyFire()) e.setCanceled(true);
+        // Friendly fire: the teams allow it (load.mcfunction), this line forbids it unless the host switched it on (settings, page Round).
+        if (e.getSource().getEntity() instanceof Player attacker && victim instanceof Player mate && Kills.sameTeam(attacker, mate)
+                && Loot.score("mcv.config", "FriendlyFire") != 1) e.setCanceled(true);
         if (victim instanceof ServerPlayer sp && e.getSource().is(DamageTypeTags.IS_EXPLOSION)) e.setAmount(e.getAmount() * Perk.blast(sp));
     }
 

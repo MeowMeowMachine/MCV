@@ -1,6 +1,7 @@
 package mcv.mcvfog;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.resources.ResourceLocation;
@@ -76,8 +77,13 @@ public final class Kills {
         return b == null || victim.server.getTickCount() - b.tick() > 40 ? null : victim.server.getPlayerList().getPlayer(b.owner());
     }
 
+    /** Team mates of CT or T. The free-for-all team is no team. Friendly fire itself: score FriendlyFire mcv.config, McvFog.onDamage. */
+    static boolean sameTeam(Player a, Player b) {
+        return a != b && a.getTeam() != null && a.isAlliedTo(b) && !a.getTeam().getName().equals("mcv.ffa");
+    }
+
     private static boolean mate(ServerPlayer victim, ServerPlayer p) {
-        return p != victim && p.getTeam() != null && p.isAlliedTo(victim) && !p.getTeam().isAllowFriendlyFire();
+        return sameTeam(p, victim);
     }
 
     private static ServerPlayer killer(ServerPlayer victim, DamageSource source) {

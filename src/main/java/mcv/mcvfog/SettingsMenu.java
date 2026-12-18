@@ -384,6 +384,7 @@ final class SettingsMenu extends ChestMenu {
                 spectate(41);
                 jump(43);
                 jumpScope(44);
+                toggle(22, "FriendlyFire", "Friendly fire", "iron_sword");
             }
             case BOMB -> {
                 number(19, BOMB_TIME);
