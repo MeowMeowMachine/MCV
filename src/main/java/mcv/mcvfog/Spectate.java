@@ -1,5 +1,8 @@
 package mcv.mcvfog;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.Entity;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -125,6 +128,18 @@ public final class Spectate {
 
     private static void locked(ServerPlayer p, Seat s, int now) {
         List<ServerPlayer> living = living(p);
+        Vec3 view = bombView(p, living);
+        if (view != null) { // planted and no attacker alive: the dead attackers watch the bomb, not through the eyes of the defenders
+            s.at = null;
+            if (p.getCamera() != p) p.setCamera(p);
+            if (!view.equals(s.pin)) {
+                s.pin = view;
+                Vec3 d = Bomb.bomb.position().subtract(view);
+                p.teleportTo(p.server.overworld(), view.x, view.y, view.z, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90,
+                        (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG));
+            } else if (p.position().distanceToSqr(s.pin) > 1) to(p, s.pin);
+            return;
+        }
         if (s.at != null && !living.contains(s.at)) { // dead or gone: a moment at his place
             s.pin = s.at.position();
             s.at = null;
@@ -143,6 +158,19 @@ public final class Spectate {
         }
         if (p.getCamera() != p) p.setCamera(p);
         if (p.level() != p.server.overworld() || p.position().distanceToSqr(s.pin) > 1) to(p, s.pin);
+    }
+
+    /** Where a dead attacker stands to watch the planted bomb, null while an attacker lives or nothing is planted. */
+    private static Vec3 bombView(ServerPlayer p, List<ServerPlayer> living) {
+        Entity bomb = Bomb.bomb;
+        if (bomb == null || !bomb.isAlive() || p.getTeam() == null || !p.getTeam().getName().equals("mcv.t")) return null;
+        if (living.stream().anyMatch(q -> q.getTeam() == p.getTeam())) return null;
+        for (int[] o : new int[][] {{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) { // first side with free air at the eyes and a free line to the bomb
+            Vec3 at = bomb.position().add(o[0], 2, o[1]), eye = at.add(0, 1.62, 0);
+            if (bomb.level().getBlockState(BlockPos.containing(eye)).isAir() && bomb.level().clip(new ClipContext(eye, bomb.position().add(0, 0.3, 0),
+                    ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, bomb)).getType() == HitResult.Type.MISS) return at;
+        }
+        return bomb.position().add(0, 2, 0);
     }
 
     private static void take(Seat s, ServerPlayer at, int now) {
