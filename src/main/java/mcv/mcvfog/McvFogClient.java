@@ -176,6 +176,7 @@ public final class McvFogClient {
     /** Normal guns: large light ash that hangs in the air. Silencer: few thin white swirls that are gone quickly.
      * Pellets of a shotgun: thin and dense, with the large ash all of them look like one trail (it is as wide as the spread). */
     static void tracer(Vector3f from, Vector3f to, boolean silent, boolean pellet) {
+        if (MuzzleFlash.marker(from, to, silent)) return; // a tracer shorter than 0.1 blocks is a muzzle flash (MuzzleFlash)
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         var eye = mc.gameRenderer.getMainCamera().getPosition();
