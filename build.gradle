@@ -126,8 +126,8 @@ configurations {
 }
 
 dependencies {
-    // APIs of mods in the instance, compile only: TaCZ (bullets), ZeroContact (armor), Curios (armor slots), LR Tactical (grenades), GeckoLib (models and animations)
-    compileOnly fileTree(dir: "${System.getenv('APPDATA')}/PrismLauncher/instances/MCV/minecraft/mods", include: ['tacz-neoforge-*.jar', 'ZeroContact-*.jar', 'curios-neoforge-*.jar', 'lrtactical-neoforge-*.jar', 'geckolib-neoforge-*.jar'])
+    // APIs of mods in the instance, compile only: TaCZ (bullets), ZeroContact (armor), Curios (armor slots), LR Tactical (grenades), GeckoLib (models and animations), Xaero's maps (team mates on the map)
+    compileOnly fileTree(dir: "${System.getenv('APPDATA')}/PrismLauncher/instances/MCV/minecraft/mods", include: ['tacz-neoforge-*.jar', 'ZeroContact-*.jar', 'curios-neoforge-*.jar', 'lrtactical-neoforge-*.jar', 'geckolib-neoforge-*.jar', 'xaerominimap-neoforge-*.jar', 'xaeroworldmap-neoforge-*.jar'])
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
