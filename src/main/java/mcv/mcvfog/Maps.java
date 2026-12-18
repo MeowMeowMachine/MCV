@@ -273,6 +273,7 @@ public final class Maps {
     /** Before the players of a round are placed. */
     static void round(MinecraftServer server) {
         Kit.clean(server);
+        Ultimate.round(server);
         NEXT.clear();
         USED.clear();
         pair = null;

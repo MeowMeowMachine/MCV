@@ -121,6 +121,7 @@ public final class Bomb {
         Loot.setScore("mcv.game", "#site", Math.max(1, Maps.site(p)));
         reset(p.server);
         McvFog.function(p, "bomb/planted");
+        Ultimate.bonus(p);
     }
 
     private static void tickPlanted(MinecraftServer server) {
@@ -180,6 +181,7 @@ public final class Bomb {
         defuser = null;
         defused = 0;
         McvFog.function(p, "bomb/defused");
+        Ultimate.bonus(p);
     }
 
     // ---------------------------------------------------------------- carrying

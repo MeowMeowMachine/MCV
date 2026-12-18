@@ -656,6 +656,7 @@ public final class Ultimate {
             fx(p.server, p.getUUID(), team(p), role(test, victim), REVIVE, FX_START, by.x, by.y, by.z, victim ? c.dummy.getId() : p.getId(), q -> CAST[REVIVE - 1]);
         }
         CASTS.add(c);
+        cue(p, test, "ult_alarm"); // the user: everybody must hear that an ultimate starts
         if (victim) {
             own(p, "A teammate brings you back", COLORS[kind - 1]);
             return;
@@ -1370,6 +1371,11 @@ public final class Ultimate {
         return 1;
     }
 
+    /** Like Valorant: one point for planting, one for defusing (Bomb), one for every player at each round start (Maps.round). */
+    static void bonus(ServerPlayer p) { if (on() && p.getTags().contains("mcv.player") && !ready(p)) give(p, 1); }
+
+    static void round(MinecraftServer server) { server.getPlayerList().getPlayers().forEach(Ultimate::bonus); }
+
     private static void give(ServerPlayer p, int n) {
         points(p, Math.min(cost(choice(p)), points(p) + n));
         own(p, NAMES[choice(p) - 1] + ": " + points(p) + " / " + cost(choice(p)) + " points", GREEN);
@@ -1413,6 +1419,7 @@ public final class Ultimate {
             return;
         }
         if (casting(p)) return;
+        if (victim && !what.equals("revive")) cue(p, true, "ult_alarm"); // revive victim: begin plays it
         switch (what) {
             case "artillery" -> {
                 if (victim) callStrike(p, p.getX(), p.getZ(), true, true);

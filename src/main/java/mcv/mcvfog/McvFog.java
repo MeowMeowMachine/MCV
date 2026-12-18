@@ -280,12 +280,13 @@ public final class McvFog {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         // Except for Use and Next, handlers run only on the client. McvFogClient is referenced inside lambda bodies only, so the class is
         // never loaded on a dedicated server.
-        var r = event.registrar("12");
+        var r = event.registrar("13");
         Skip.register(r);
         TopBar.register(r);
         Intro.register(r);
         Ultimate.register(r);
         Killcam.register(r);
+        BombMark.register(r);
         r.playToServer(Use.TYPE, Use.CODEC, (p, ctx) -> Bomb.use((ServerPlayer) ctx.player(), p.down()))
                 .playToServer(Next.TYPE, Next.CODEC, (p, ctx) -> Spectate.next((ServerPlayer) ctx.player(), p.back()))
                 .playToClient(Watch.TYPE, Watch.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SpectateClient.set(p)))
