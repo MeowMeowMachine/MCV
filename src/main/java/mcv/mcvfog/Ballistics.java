@@ -75,7 +75,7 @@ final class Ballistics {
     private static void before(EntityTickEvent.Pre e) {
         if (!(e.getEntity() instanceof EntityKineticBullet b) || b.level().isClientSide) return;
         Shot last = SHOTS.get(b);
-        SHOTS.put(b, last == null ? new Shot(b.position(), b.getDeltaMovement(), silenced(b), b.getServer() != null && Shop.category(b.getServer(), b.getGunId().toString()).equals("shotgun"), ap(b), 0)
+        SHOTS.put(b, last == null ? new Shot(b.position(), b.getDeltaMovement(), silenced(b), b.getServer() != null && (Shop.category(b.getServer(), b.getGunId().toString()).equals("shotgun") || b.getGunId().getPath().equals("db_short")), ap(b), 0) // the DB-2 short is sold as a pistol, its shot stays pellets
                 : new Shot(b.position(), b.getDeltaMovement(), last.silent, last.pellet, last.ap, last.flown + last.motion.length()));
     }
 
