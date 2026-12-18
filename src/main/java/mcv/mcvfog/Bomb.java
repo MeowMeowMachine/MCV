@@ -122,6 +122,7 @@ public final class Bomb {
         reset(p.server);
         McvFog.function(p, "bomb/planted");
         Ultimate.bonus(p);
+        Gold.earn(p, Gold.PLANT);
     }
 
     private static void tickPlanted(MinecraftServer server) {
@@ -182,6 +183,7 @@ public final class Bomb {
         defused = 0;
         McvFog.function(p, "bomb/defused");
         Ultimate.bonus(p);
+        Gold.earn(p, Gold.DEFUSE);
     }
 
     // ---------------------------------------------------------------- carrying

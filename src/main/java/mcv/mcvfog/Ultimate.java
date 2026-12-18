@@ -694,6 +694,7 @@ public final class Ultimate {
         }
         if (c.kind == EE1D && !c.test) ARMED.computeIfPresent(p.getUUID(), (id, a) -> new Armed(a.round, a.left - 1));
         else if (!c.free) points(p, 0);
+        if (!c.test && !c.free && c.kind != EE1D) Gold.earn(p, Gold.ULT); // EE1D: once in arm()
         return true;
     }
 
@@ -1093,6 +1094,7 @@ public final class Ultimate {
     /** In the buy phase: costs all points, lasts for this round. */
     private static void arm(ServerPlayer p) {
         points(p, 0);
+        Gold.earn(p, Gold.ULT);
         ARMED.put(p.getUUID(), new Armed(game("#round"), USES));
         own(p, NAMES[EE1D - 1] + " ARMED: hold the key for 1 second, " + USES + " times this round", GREEN);
         p.playNotifySound(McvFog.sound("ult_ready"), SoundSource.MASTER, 1, 1);

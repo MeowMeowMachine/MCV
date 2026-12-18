@@ -164,7 +164,10 @@ public final class Kills {
         if (by != null) victim.setLastHurtByPlayer(by); // molotov: else an earlier shooter gets the kill and the money
         // vanilla counts the kill for the last attacker, also when the victim then falls or the like: no gun in that case
         Stats.death(victim);
-        if (victim.getKillCredit() instanceof ServerPlayer p && p != victim && !mate(victim, p)) Stats.kill(p, p == by && k.head());
+        if (victim.getKillCredit() instanceof ServerPlayer p && p != victim && !mate(victim, p)) {
+            Stats.kill(p, p == by && k.head());
+            Gold.earn(p, Gold.KILL + (p == by && k.head() ? Gold.HEAD : 0));
+        }
         if (victim.getKillCredit() instanceof ServerPlayer p && p != victim)
             GUNS.computeIfAbsent(p.getUUID(), u -> new ArrayDeque<>()).add(p == by ? Kit.data(k.weapon()).getString("GunId") : "");
         for (ServerPlayer to : victim.server.getPlayerList().getPlayers())
