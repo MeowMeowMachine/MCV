@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+description='''
+/mcvfog for datapacks: FogTools fog, camera shake, client rain/snow override. Needed on server and client.
+'''
+# Needed on both sides: the server list flags a version mismatch, and clients without mcvfog are refused (required payloads).
+displayTest="MATCH_VERSION"
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Load after FogTools so its payloads are registered first when both are present.
+[[dependencies.${mod_id}]]
+    modId="fogtools"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    type="required"
+    versionRange="[4.5,)"
+    ordering="AFTER"
+    side="BOTH"

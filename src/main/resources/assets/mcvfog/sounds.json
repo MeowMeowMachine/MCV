@@ -1,0 +1,429 @@
+{
+  "money": {
+    "sounds": [
+      "mcvfog:money"
+    ]
+  },
+  "buy": {
+    "sounds": [
+      "mcvfog:buy"
+    ]
+  },
+  "bomb_beep": {
+    "sounds": [
+      "mcvfog:bomb_beep"
+    ]
+  },
+  "bomb_planted": {
+    "sounds": [
+      "mcvfog:bomb_planted"
+    ]
+  },
+  "inhale": {
+    "sounds": [
+      "mcvfog:inhale"
+    ]
+  },
+  "exhale": {
+    "sounds": [
+      "mcvfog:exhale"
+    ]
+  },
+  "out_of_breath": {
+    "sounds": [
+      "mcvfog:out_of_breath"
+    ]
+  },
+  "round_won": {
+    "sounds": [
+      "mcvfog:round_won"
+    ]
+  },
+  "round_lost": {
+    "sounds": [
+      "mcvfog:round_lost"
+    ]
+  },
+  "match_won": {
+    "sounds": [
+      "mcvfog:match_won"
+    ]
+  },
+  "defuse_beep": {
+    "sounds": [
+      "mcvfog:defuse_beep"
+    ]
+  },
+  "defuse_cut": {
+    "sounds": [
+      "mcvfog:defuse_cut"
+    ]
+  },
+  "round_start": {
+    "sounds": [
+      "mcvfog:round_start"
+    ]
+  },
+  "plant_key": {
+    "sounds": [
+      "mcvfog:plant_key1",
+      "mcvfog:plant_key2",
+      "mcvfog:plant_key3",
+      "mcvfog:plant_key4"
+    ]
+  },
+  "intro_title": {
+    "sounds": [
+      "mcvfog:intro_title"
+    ]
+  },
+  "intro_status": {
+    "sounds": [
+      "mcvfog:intro_status"
+    ]
+  },
+  "intro_tick": {
+    "sounds": [
+      "mcvfog:intro_tick1",
+      "mcvfog:intro_tick2",
+      "mcvfog:intro_tick3"
+    ]
+  },
+  "intro_engine": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_engine",
+        "stream": true
+      }
+    ]
+  },
+  "intro_music": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_music",
+        "stream": true
+      }
+    ]
+  },
+  "intro_engine_rev": {
+    "sounds": [
+      "mcvfog:intro_engine_rev1",
+      "mcvfog:intro_engine_rev2"
+    ]
+  },
+  "intro_tyres": {
+    "sounds": [
+      "mcvfog:intro_tyres1",
+      "mcvfog:intro_tyres2",
+      "mcvfog:intro_tyres3"
+    ]
+  },
+  "intro_engine_drive": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_engine_drive",
+        "stream": true
+      }
+    ]
+  },
+  "intro_engine_idle": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_engine_idle",
+        "stream": true
+      }
+    ]
+  },
+  "intro_siren": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_siren",
+        "stream": true
+      }
+    ]
+  },
+  "intro_doors": {
+    "sounds": [
+      "mcvfog:intro_doors",
+      "mcvfog:intro_doors2"
+    ]
+  },
+  "intro_go": {
+    "sounds": [
+      "mcvfog:intro_go"
+    ]
+  },
+  "intro_steps": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.step",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:block.snow.step",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_land": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.small_fall",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_brake": {
+    "sounds": [
+      "mcvfog:intro_brake"
+    ]
+  },
+  "intro_engine_redline": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_engine_redline",
+        "stream": true
+      }
+    ]
+  },
+  "intro_knife": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_bag": {
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_paper": {
+    "sounds": [
+      "zerocontact:pouch/map_fold"
+    ]
+  },
+  "intro_wind": {
+    "sounds": [
+      {
+        "name": "weather2:streaming/wind_close",
+        "stream": true
+      }
+    ]
+  },
+  "intro_room": {
+    "sounds": [
+      "dustydecorations:copper_light_hum"
+    ]
+  },
+  "intro_clock": {
+    "sounds": [
+      "supplementaries:block/clock_tick_1",
+      "supplementaries:block/clock_tick_2"
+    ]
+  },
+  "intro_whoosh": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_gear": {
+    "sounds": [
+      "zerocontact:armor/plate_equip",
+      "zerocontact:pouch/velcro"
+    ]
+  },
+  "intro_doors_truck": {
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event"
+      }
+    ]
+  },
+  "intro_thump": {
+    "sounds": [
+      "tempestfx:impact_thump"
+    ]
+  },
+  "intro_music2": {
+    "sounds": [
+      {
+        "name": "mcvfog:intro_music2",
+        "stream": true
+      }
+    ]
+  },
+  "ult_revive_bell": {
+    "sounds": [
+      "mcvfog:ult_revive_bell"
+    ]
+  },
+  "ult_ready": {
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_denied": {
+    "sounds": [
+      {
+        "name": "minecraft:block.dispenser.fail",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_artillery": {
+    "sounds": [
+      "supplementaries:block/cannon_fire_0",
+      "supplementaries:block/cannon_fire_1",
+      "supplementaries:block/cannon_fire_2"
+    ]
+  },
+  "ult_impact": {
+    "sounds": [
+      "lrtactical:entity/grenade_exp_m67",
+      "lrtactical:entity/grenade_exp_rgn"
+    ]
+  },
+  "ult_sabotage": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_lockdown": {
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.close_shutter",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_defib_shock": {
+    "sounds": [
+      "tempestfx:electric_arc"
+    ]
+  },
+  "ult_ee1d_fail": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.curse",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_flare": {
+    "sounds": [
+      "lrtactical:entity/grenade_exp_smoke_start"
+    ]
+  },
+  "ult_ring": {
+    "sounds": [
+      "lrtactical:player/ring"
+    ]
+  },
+  "ult_heartbeat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_static": {
+    "sounds": [
+      "dustydecorations:copper_light_hum"
+    ]
+  },
+  "ult_boot": {
+    "sounds": [
+      "dustydecorations:copper_light_on_1",
+      "dustydecorations:copper_light_on_2",
+      "dustydecorations:copper_light_on_3"
+    ]
+  },
+  "ult_shutter_slam": {
+    "sounds": [
+      {
+        "name": "minecraft:block.heavy_core.place",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_shutter_open": {
+    "sounds": [
+      "dustydecorations:corrugated_metal_open"
+    ]
+  },
+  "ult_scan_tone": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_scan_pulse": {
+    "sounds": [
+      {
+        "name": "minecraft:block.trial_spawner.detect_player",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_cast_artillery": {
+    "sounds": [
+      {
+        "name": "minecraft:ui.cartography_table.take_result",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_cast_revive": {
+    "sounds": [
+      "minecraft:mob/warden/sonic_charge1",
+      "minecraft:mob/warden/sonic_charge2",
+      "minecraft:mob/warden/sonic_charge3",
+      "minecraft:mob/warden/sonic_charge4"
+    ]
+  },
+  "ult_cast_sabotage": {
+    "sounds": [
+      {
+        "name": "mcvfog:plant_key",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_cast_lockdown": {
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.insert_item",
+        "type": "event"
+      }
+    ]
+  },
+  "ult_cast_ee1d": {
+    "sounds": [
+      "minecraft:block/sculk_sensor/sculk_clicking1",
+      "minecraft:block/sculk_sensor/sculk_clicking2",
+      "minecraft:block/sculk_sensor/sculk_clicking3"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+Intro sounds, from Wikimedia Commons (commons.wikimedia.org/wiki/File:<name>), cut to length, not changed otherwise.
+intro_title: "647712 unfa braam.flac", unfa, CC0
+intro_tick1-3: "IBM M2 sound.ogg", CC0
+intro_status: "1997AccordSE enginestart.ogg", CC0
+intro_music: "Rafael Krux - Horror Suspense.ogg", Rafael Krux, CC0
+intro_engine: "WWS FSRTarpan239Dvandriving.ogg", Work With Sounds, CC BY 4.0 (creativecommons.org/licenses/by/4.0), seconds 12 to 21 with short fades
+intro_siren: "American police siren i.ogg", public domain; seconds 10 to 16, made louder
+intro_go: "Gong55.ogg", CC0; first 5 seconds
+Replaced later:
+intro_tyres1-3: "Nissan 200SX - engine and exhaust sound (YouTube rnzeQ2QDOV8).opus", Built For Drift, CC BY 3.0 (creativecommons.org/licenses/by/3.0); three cuts
+intro_engine_idle, intro_engine_rev1-2: "WWS CityBusMANSG220engine.ogg", Work With Sounds / Technical Museum of Slovenia, CC BY 4.0; cuts, idle made louder
+intro_engine_drive: "WWS Firetruck.ogg", Work With Sounds / Werstas, CC BY 4.0; seconds 5 to 12
+intro_brake: "WWS CityBusMANSG220dooropeningclosing.ogg", Work With Sounds, CC BY 4.0; seconds 6 to 9, made louder
+intro_doors, intro_doors2: "WWS Type4Ntramdoors.ogg", Work With Sounds, CC BY 4.0; two cuts, made louder
+intro_engine_redline: "Mercedes-Benz G63 - engine and exhaust sound (YouTube gQpcuxAI 6U).opus", CC BY 3.0 (author as named on its Commons page); seconds 56 to 64, mono
+All intro files were brought to the same loudness (volume only).
+intro_knife, intro_bag, intro_whoosh, intro_doors_truck, intro_steps, intro_land: sounds of Minecraft itself. intro_paper, intro_gear: ZeroContact. intro_wind: Weather2. intro_room: Dusty Decorations. intro_clock: Supplementaries. intro_thump: Thunderhead. All referenced from the installed mods, not copied.
+Replaced later:
+intro_siren: "WWS Policecarsiren.ogg", Work With Sounds, CC BY 4.0; seconds 1 to 14, mono
+intro_music: "Dramatic Trailer" by Rafael Krux, CC BY 4.0 (creativecommons.org/licenses/by/4.0); volume and fade out only
+intro_music2: "Crusader" by Scott Buckley, CC BY 4.0; volume and fade out only
+ult_revive_bell: "St. Nicholas Cossack Cathedral church bells chiming - Zabuhailo.ogg", CC0; last stroke ringing out (seconds 407 to 416), made louder

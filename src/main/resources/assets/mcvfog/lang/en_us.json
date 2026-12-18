@@ -1,0 +1,14 @@
+{
+  "item.mcvfog.c4": "C4",
+  "item.mcvfog.empty": "Locked",
+  "item.mcvfog.check": "Ready",
+  "key.mcvfog.breath": "Hold Breath (while aiming)",
+  "key.categories.mcvfog": "MCV",
+  "key.mcvfog.ultimate": "Ultimate",
+  "item.mcvfog.defuse_kit": "Defuse Kit",
+  "item.mcvfog.defibrillator": "Defibrillator",
+  "item.mcvfog.field_radio": "Field Radio",
+  "item.mcvfog.jammer": "Jammer",
+  "item.mcvfog.lockdown_key": "Lockdown Terminal",
+  "item.mcvfog.scanner": "EE1D Scanner"
+}

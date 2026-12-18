@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "mcv.mcvfog.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["LevelSnowMixin", "SkyGlassMixin", "CorpseTransferMixin", "ClickMixin", "DropMixin", "GunMessageMixin", "GrenadeMixin", "ChunkUnloadMixin", "ChunkSightMixin", "ChunkMapAccess", "WeatherPacketMixin", "ConnectionAccess", "AfkLeaveMixin", "AfkLoginMixin", "AfkJoinMixin", "AfkFullMixin", "KarambitMixin"],
+  "client": ["KillcamHideMixin", "SoundVolumeMixin", "ParticleMixin", "WeatherParticleMixin", "WeatherWindMixin", "WindParticleMixin", "WindSpawnMixin", "ThermalFogMixin", "ThunderMixin", "ThunderWeatherMixin", "ThunderJoltMixin", "ThunderVolumeMixin", "BiomeMixin", "SodiumShaderMixin", "SodiumRoomMixin", "SodiumReachMixin", "SodiumSearchMixin", "RoomShaderMixin", "RoomUniformMixin", "ParticleAccess", "GunRecoilMixin", "CrawlMixin", "VoiceIconMixin", "PaneInHandMixin", "OffhandSlotMixin", "DeathpointMixin", "LocalPlayerMixin", "IntroReachMixin", "IntroFogMixin", "UltimatePoseMixin", "UltimateMarkMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
