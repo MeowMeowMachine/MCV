@@ -42,10 +42,8 @@ import java.util.WeakHashMap;
  */
 final class Ballistics {
     private static final double RANGE = 120;
-    /** Most that a body hit of a sniper below .50 does, of 20 health. */
-    private static final float MAX_BODY = 27;
-    /** Part of the damage that a sniper bullet does through armor that is too strong for it. */
-    private static final float SNIPER_BLUNT = 0.5F;
+    /** User 2026-12-18: a sniper never kills with one hit through armor of its own tier or better. Most of the health one hit can take then. */
+    static final float SNIPER_CAP = 0.95F;
     /** Free armor lets this much through. */
     private static final float FREE = 0.95F;
     /** User: every gun 1 to 2 hits more. Everybody has this many times the health against guns, not against snipers. Same numbers in tools/guns/overrides.py and page.html. */
@@ -154,19 +152,16 @@ final class Ballistics {
         /** Posted by ZeroContact while it handles the event above, on the same thread. */
         private static void onArmorResult(HitProcessEvent.Pre e) {
             if (e.getBulletEntity() != bullet) return;
-            if (sniper > 0) { // no luck: full damage up to this armor class, half above. Only the .50 (tier 6) kills with a body hit, not through class 11 and better
-                var a = e.getEventArmorContext();
-                int level = a == null ? 0 : Math.max(a.armorProtectionLevel(), a.plateProtectionLevel());
-                float full = e.isHeadShot() ? gunDamage * head : sniper < 6 || level >= 11 ? Math.min(gunDamage, MAX_BODY) : gunDamage;
-                e.setDamageAmount(level > (sniper == 1 ? 7 : sniper <= 3 ? 11 : 99) ? full * SNIPER_BLUNT : full);
-                return;
-            }
             if (!(e.getHurtEntity() instanceof LivingEntity victim)) return;
             ItemStack worn = victim.getItemBySlot(e.isHeadShot() ? EquipmentSlot.HEAD : EquipmentSlot.CHEST);
             // a plate sits in its own slot: the vest is worn out with it
             var a = e.getEventArmorContext();
             boolean gone = worn.isEmpty() || wornOut(worn) || !e.isHeadShot() && a != null && wornOut(a.plateStack());
             int level = gone ? 0 : ARMOR.getOrDefault(BuiltInRegistries.ITEM.getKey(worn.getItem()).getPath(), 0);
+            if (sniper > 0) { // armor of the hit part (vest or helmet, 0-4) against the tier of the sniper: DummyMeter.sniper
+                e.setDamageAmount(DummyMeter.sniper(gunDamage * (e.isHeadShot() ? head : 1), e.isHeadShot(), sniper, level, victim.getMaxHealth()));
+                return;
+            }
             float life = DummyMeter.LIFE[DummyMeter.armor(level, armorPiercing(bullet))];
             e.setDamageAmount(gunDamage * (e.isHeadShot() ? head : 1) * FREE / (life * TOUGH));
         }
