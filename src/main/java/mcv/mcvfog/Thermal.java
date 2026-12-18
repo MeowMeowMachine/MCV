@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = McvFog.MODID, value = Dist.CLIENT)
 public final class Thermal {
     /** How far a thermal scope sees in fog, in blocks. The fog fades in over the last part. Bodies also stop at the entity view distance. */
-    public static final float RANGE = 128, CLEAR = 0.6F, AIMED = 0.9F;
+    public static final float RANGE = 128, CLEAR = 0.6F, AIMED = 0.995F;
 
     private static boolean on;
 
@@ -32,27 +32,37 @@ public final class Thermal {
     @SubscribeEvent
     public static void onFrame(ViewportEvent.ComputeFogColor e) { on = aiming(); }
 
-    /** End of FogRenderer.setupFog, after FogTools and weather2 (ThermalFogMixin). */
+    /** End of FogRenderer.setupFog, after FogTools and weather2 (ThermalFogMixin). Also lifts the blindness fog of ZeroContact smoke. */
     public static void fog() {
         if (!on) return;
         RenderSystem.setShaderFogStart(Math.max(RenderSystem.getShaderFogStart(), RANGE * CLEAR));
         RenderSystem.setShaderFogEnd(Math.max(RenderSystem.getShaderFogEnd(), RANGE));
     }
 
-    /** Rain, snow, hail and the cloud puffs of the gusts are not drawn (ParticleMixin), nor anything of weather2's own particle engine (WeatherParticleMixin). */
+    /**
+     * Not drawn (ParticleMixin): rain, snow, hail, the cloud puffs of the gusts, and the smoke of smoke grenades (LR Tactical, 40 mm of
+     * ZeroContact), so the bodies inside show. Nor anything of weather2's own particle engine (WeatherParticleMixin).
+     */
     public static boolean hidden(Particle p) {
-        return on && (McvFogClient.weatherParticle(p) || p instanceof BreakingItemParticle || p instanceof PlayerCloudParticle);
+        return on && (McvFogClient.weatherParticle(p) || p instanceof BreakingItemParticle || p instanceof PlayerCloudParticle || SMOKE.contains(p.getClass().getName()));
     }
+
+    private static final java.util.Set<String> SMOKE = java.util.Set.of(
+            "me.xjqsh.lrtactical.client.particle.SmokeCloudParticle", "net.zerocontact.client.particle.PersistentSignalSmokeParticle");
 
     public static boolean on() { return on; }
 
     private static final boolean TACZ = ModList.get().isLoaded("tacz");
 
-    /** TaCZ: a thermal scope on the gun in the main hand, first person, the scope at least AIMED up to the eye. A short tap keeps the weather. */
+    /**
+     * TaCZ: a thermal scope on the gun in the main hand, first person, the scope fully at the eye. The lens grows with the aim; while it
+     * is still small the rest of the screen is the normal world, which must keep its storm. So the weather goes only at full aim
+     * and comes back with the first frame the scope moves away (same partial tick as the lens of TaCZ).
+     */
     private static boolean aiming() {
         if (!TACZ || !ScopeThermalRenderer.enabled()) return false;
         Minecraft mc = Minecraft.getInstance();
-        return IClientPlayerGunOperator.fromLocalPlayer(mc.player).getClientAimingProgress(mc.getTimer().getGameTimeDeltaPartialTick(true)) >= AIMED;
+        return IClientPlayerGunOperator.fromLocalPlayer(mc.player).getClientAimingProgress(mc.getTimer().getGameTimeDeltaPartialTick(false)) >= AIMED;
     }
 
     private Thermal() {}

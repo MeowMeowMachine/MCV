@@ -81,8 +81,8 @@ public final class UltimateFx {
             case Ultimate.ARTILLERY -> {
                 if (start) {
                     UltimateFxWorld.flare(fx.x(), fx.y(), fx.z(), fx.a(), fx.b() + 140);
-                    later(14, () -> mc.level.playLocalSound(fx.x(), fx.y(), fx.z(), McvFog.sound("ult_flare"), SoundSource.MASTER, 4, 1, false)); // after the guns of the server's cue
-                    if (!enemy) later(30, () -> ui("ult_radio")); // the battery answers; the enemy only has the flare and its smoke
+                    later(4, () -> mc.level.playLocalSound(fx.x(), fx.y(), fx.z(), McvFog.sound("ult_flare"), SoundSource.MASTER, 4, 1, false)); // after the guns of the server's cue
+                    if (!enemy) later(14, () -> ui("ult_radio")); // the battery answers; the enemy only has the flare and its smoke
                 } else if (hit) {
                     UltimateFxWorld.impact(fx.x(), fx.y(), fx.z(), fx.a());
                     float near = near(Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(fx.x(), fx.y(), fx.z())), fx.a());

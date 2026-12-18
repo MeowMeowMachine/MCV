@@ -48,7 +48,7 @@ final class SettingsMenu extends ChestMenu {
         DEATHMATCH("Deathmatch and Gun Game", "minecraft:golden_sword", Items.MAGENTA_STAINED_GLASS_PANE, "Kills to win, time, size of the map"),
         DISPLAY("Weather and Display", "minecraft:snowball", Items.CYAN_STAINED_GLASS_PANE, "Weather, tracers, money, sounds, lobby"),
         ADMIN("Admin Panel", "minecraft:command_block", Items.PURPLE_STAINED_GLASS_PANE, "Start, pause, stop, clock, score, rounds, bomb"),
-        PLAYERS("Players", "minecraft:player_head", Items.BLUE_STAINED_GLASS_PANE, "Money, heal, kill, revive, team, teleport");
+        PLAYERS("Players", "minecraft:player_head", Items.BLUE_STAINED_GLASS_PANE, "Money, heal, kill, revive, team, teleport, ultimate");
 
         final String title, icon;
         final Item pane;
@@ -769,7 +769,7 @@ final class SettingsMenu extends ChestMenu {
             int slot = 18;
             for (ServerPlayer q : player.server.getPlayerList().getPlayers()) {
                 if (slot > 44) break; // ponytail: 27 heads, pages if a server ever gets bigger
-                put(slot++, head(q, "§a" + dollars(Loot.score("mcv.cash", q.getScoreboardName())), state(q), "", "§eClick: money, health, team"), false, (r, s) -> {
+                put(slot++, head(q, "§a" + dollars(Loot.score("mcv.cash", q.getScoreboardName())), state(q), "", "§eClick: money, health, team, ultimate"), false, (r, s) -> {
                     who = q.getUUID();
                     click();
                 });
@@ -799,9 +799,27 @@ final class SettingsMenu extends ChestMenu {
 
         String noPoints = !match ? noMatch() : !ffa ? "Only in Gun Game. Teams: see Admin Panel" : null;
         int points = Loot.score("mcv.score", n);
-        button(39, noPoints != null ? noPoints : points <= 0 ? "Already 0" : null, "red_dye", "Points -1", ChatFormatting.RED, () -> score(n, "points of " + n, "remove"));
-        put(40, icon("experience_bottle", "Points: " + (ffa ? points : "-"), ChatFormatting.AQUA), false, null);
-        button(41, noPoints, "lime_dye", "Points +1", ChatFormatting.GREEN, () -> score(n, "points of " + n, "add"));
+        button(36, noPoints != null ? noPoints : points <= 0 ? "Already 0" : null, "red_dye", "Points -1", ChatFormatting.RED, () -> score(n, "points of " + n, "remove"));
+        put(37, icon("experience_bottle", "Points: " + (ffa ? points : "-"), ChatFormatting.AQUA), false, null);
+        button(38, noPoints, "lime_dye", "Points +1", ChatFormatting.GREEN, () -> score(n, "points of " + n, "add"));
+
+        int ult = Ultimate.choice(p), has = Ultimate.points(p), cost = Ultimate.cost(ult);
+        for (int i = 1; i <= Ultimate.KEYS.length; i++) {
+            int id = i;
+            put(38 + i, icon(Ultimate.ICONS[i - 1], "Ultimate: " + Ultimate.NAMES[i - 1], ult == i ? ChatFormatting.GREEN : ChatFormatting.GRAY,
+                    "Also during a match", ult == i ? "§aChosen" : "§eClick to choose"), ult == i, (r, s) -> {
+                if (ult == id) {
+                    deny(n + " already has " + Ultimate.NAMES[id - 1]);
+                    return;
+                }
+                Loot.setScore("mcv.ult", n, id); // like /mcv ultimate select: on purpose also during a match
+                changed("ultimate of " + n, Ultimate.NAMES[ult - 1], Ultimate.NAMES[id - 1], NOW);
+            });
+        }
+        button(44, has >= cost ? "Already full" : null, "nether_star", "Fill ultimate", ChatFormatting.LIGHT_PURPLE, () -> {
+            Ultimate.fill(p);
+            did("Ultimate of " + n + " is ready", "Host filled the ultimate of " + n);
+        }, Ultimate.NAMES[ult - 1] + ": " + has + " / " + cost + " points");
     }
 
     private String state(ServerPlayer p) {

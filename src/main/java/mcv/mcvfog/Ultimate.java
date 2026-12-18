@@ -108,20 +108,21 @@ public final class Ultimate {
     static final int ACTIVE = 0x3DDC84;
 
     // Numbers to tune. Ticks and blocks.
-    static final int RADIUS = 24;
-    private static final int SHELLS = 16, WARNING = 240, BARRAGE = 80, WHISTLE = 30, BLAST = 6;
+    /** Artillery: cast + WARNING = 3 s from FIRE to the first shell (the user). */
+    private static final int[] CAST = {20, 40, 20, 20, 20};
+    static final int RADIUS = 17; // the user: 30 % smaller than 24
+    private static final int SHELLS = 16, WARNING = 40, BARRAGE = 80, WHISTLE = 30, BLAST = 6;
     /** DIRECT: closer than this to a shell is always deadly. MOST: damage right outside of it, falls to 0 at BLAST. Full health is 30. */
     private static final float DIRECT = 2, MOST = 36;
     private static final int JAM = 400;
 
     static final String[][] LORE = {
-            {"Pick a spot on the map. After " + WARNING / 20 + " seconds", SHELLS + " shells hit a circle of " + RADIUS + " blocks.", "Hits your own team too.", "A roof protects, glass does not.", "Far away it is less accurate."},
+            {"Pick a spot on the map. " + (CAST[0] + WARNING) / 20 + " seconds later", SHELLS + " shells hit a circle of " + RADIUS + " blocks.", "Hits your own team too.", "A roof protects, glass does not.", "Far away it is less accurate."},
             {"Brings the nearest dead teammate back", "with half health. Stand still for 2 seconds.", "Weapons come back if nobody took them."},
             {"For " + JAM / 20 + " seconds the enemies lose their HUD:", "no timer, top bar, minimap, kill feed", "and no news of the bomb."},
             {"Defenders: pick bomb site A or B on the map.", "Nobody can plant there this round.", "Attackers: works as Sabotage."},
             {"Press the key in the buy phase to arm it.", "Then 3 times in this round: hold the key", "for 1 second. Enemies who move in the next", "3 seconds are slow and seen through walls."}};
     /** Cast time of each ultimate. STILL: moving cancels it. Damage cancels every cast except the hold of EE1D. */
-    private static final int[] CAST = {30, 40, 20, 20, 20};
     private static final Set<Integer> STILL = Set.of(ARTILLERY, REVIVE);
     /** EE1D: uses per round, warning, time to stand still, how long who moved is slow and seen. TOLERANCE: blocks. */
     private static final int USES = 3, ALARM = 40, FREEZE = 60, SLOW = 200, SLOW_LEVEL = 2;
@@ -746,7 +747,7 @@ public final class Ultimate {
         Strike s = new Strike(p, x + off * Math.cos(dir), z + off * Math.sin(dir), test, victim);
         for (int i = 0; i < SHELLS; i++) {
             double r = RADIUS * Math.sqrt(rng.nextDouble()), a = rng.nextDouble() * Math.PI * 2;
-            s.shells.add(new Shell(s.x + r * Math.cos(a), s.z + r * Math.sin(a), WARNING + i * BARRAGE / SHELLS + rng.nextInt(BARRAGE / SHELLS)));
+            s.shells.add(new Shell(s.x + r * Math.cos(a), s.z + r * Math.sin(a), WARNING + i * BARRAGE / SHELLS + (i == 0 ? 0 : rng.nextInt(BARRAGE / SHELLS)))); // the first one exactly on time
         }
         // the target may be far from every player
         s.level.getChunkSource().addRegionTicket(STRIKE_TICKET, new ChunkPos(BlockPos.containing(s.x, 0, s.z)), 2, "strike");
@@ -1381,6 +1382,9 @@ public final class Ultimate {
         own(p, NAMES[choice(p) - 1] + ": " + points(p) + " / " + cost(choice(p)) + " points", GREEN);
         if (ready(p)) nowReady(p);
     }
+
+    /** Settings menu, Players page. */
+    static void fill(ServerPlayer p) { give(p, 20); }
 
     /** /mcv ultimate ..., permission 2. Everything works alone and without a match. */
     static LiteralArgumentBuilder<CommandSourceStack> command() {

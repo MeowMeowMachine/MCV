@@ -23,7 +23,7 @@ public final class UltimateCheck {
         var marks = new java.util.ArrayList<Integer>();
         for (int step = 0; step < Ultimate.KEYS.length + 3; step++) marks.add(Ultimate.testMark(step));
         check(marks.equals(List.of(9, 10, 11, 12, 13, 1 + 16, 1 + 24, 0)), "hud test: ready in every colour, casting, active, off " + marks);
-        check(Ultimate.COLORS.length == Ultimate.KEYS.length && Ultimate.LORE[0][1].startsWith("16 shells") && Ultimate.LORE[0][1].contains("24 blocks"), "colours, artillery text");
+        check(Ultimate.COLORS.length == Ultimate.KEYS.length && Ultimate.LORE[0][1].startsWith("16 shells") && Ultimate.LORE[0][1].contains(Ultimate.RADIUS + " blocks") && Ultimate.LORE[0][0].contains(" 3 seconds later"), "colours, artillery text");
         check(same(Ultimate.Pose3.CODEC, new Ultimate.Pose3(4711, 2, 40)) && same(Ultimate.Freeze.CODEC, new Ultimate.Freeze(20, 60, true)), "packets pose, freeze");
         check(Ultimate.KEYS.length == Ultimate.NAMES.length && Ultimate.KEYS.length == Ultimate.COLORS.length && Ultimate.KEYS.length == Ultimate.ICONS.length && Ultimate.KEYS.length == Ultimate.COSTS.length && Ultimate.KEYS.length == Ultimate.LORE.length, "every ultimate is complete");
         var at = new net.minecraft.world.phys.Vec3(5, 64, 5);

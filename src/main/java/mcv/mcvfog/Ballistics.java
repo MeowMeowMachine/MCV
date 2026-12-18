@@ -64,6 +64,7 @@ final class Ballistics {
         NeoForge.EVENT_BUS.addListener((GunShootEvent e) -> { if (Bomb.isDefusing(e.getShooter()) || Ultimate.casting(e.getShooter()) || McvFog.frozen(e.getShooter())) e.setCanceled(true);
             if (e.isCanceled() && e.getShooter() instanceof net.minecraft.world.entity.player.Player p) Range.take(p); // lobby: the gun on the wall
         });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MuzzleFlash.Guns::shot); // after the cancels above
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (EntityHurtByGunEvent.Pre e) -> {
             if (!e.getLogicalSide().isClient() && e.getHurtEntity() != null) Kills.hit(e.getHurtEntity(), e.isHeadShot());
         });
@@ -87,6 +88,7 @@ final class Ballistics {
             if (from.distanceTo(to) < 2.5) return;
             from = from.add(s.motion.normalize().scale(2));
         }
+        if (from.distanceToSqr(to) < 0.01) return; // shorter is a MuzzleFlash marker
         PacketDistributor.sendToPlayersNear(level, null, from.x, from.y, from.z, RANGE,
                 new McvFog.Tracer(from.toVector3f(), to.toVector3f(), s.silent, s.pellet));
     }

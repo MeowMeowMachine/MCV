@@ -57,6 +57,21 @@ public final class JuggernautClient {
         to.addVertex(at, w + w * x * r, h + h * y * r, 0).setColor(color);
     }
 
+    /** The mask also dampens everything its wearer hears (user: about 30 % less). Master gain only, the option itself stays. */
+    private static final float HEAR = 0.7F;
+    private static boolean muffled;
+
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean worn = mc.player != null && !mc.player.isSpectator()
+                && BuiltInRegistries.ITEM.getKey(mc.player.getItemBySlot(EquipmentSlot.HEAD).getItem()).toString().equals(MASK);
+        if (worn == muffled && (!worn || mc.player.tickCount % 20 != 0)) return; // again every second: the volume slider resets the gain
+        muffled = worn;
+        var master = net.minecraft.sounds.SoundSource.MASTER;
+        mc.getSoundManager().updateSourceVolume(master, mc.options.getSoundSourceVolume(master) * (worn ? HEAR : 1));
+    }
+
     /** The game zooms with the speed of the player: take the part of the vest out again. */
     @SubscribeEvent
     public static void onFov(ComputeFovModifierEvent e) {
@@ -75,7 +90,7 @@ public final class JuggernautClient {
     @EventBusSubscriber(modid = McvFog.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class Layer {
         @SubscribeEvent
-        public static void register(RegisterGuiLayersEvent e) { e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, McvFog.id("mask"), JuggernautClient::draw); }
+        public static void register(RegisterGuiLayersEvent e) { e.registerBelow(VanillaGuiLayers.CAMERA_OVERLAYS, McvFog.id("mask"), JuggernautClient::draw); } // below: the minimap (Xaero sits above CAMERA_OVERLAYS) and the HUD stay visible
     }
 
     private JuggernautClient() {}
