@@ -695,7 +695,7 @@ public final class Intro {
     private static ItemStack gun(Role r) {
         if (tester == null) for (ItemStack s : r.skin.getInventory().items)
             if (isPistol(s)) return s;
-        return Shop.gunStack(level.getServer(), r.t ? "tacz:glock_17" : "tacz:p320");
+        return Shop.gunStack(level.getServer(), r.t ? "tacz:p320" : "tacz:glock_17");
     }
 
     private static boolean isPistol(ItemStack s) { return Kit.isGun(s) && Shop.category(level.getServer(), Kit.data(s).getString("GunId")).equals("pistol"); }

@@ -169,12 +169,9 @@ final class LobbyMenu extends ChestMenu {
         }
 
         if (Ultimate.on()) {
-            put(36, icon("minecraft:paper", "Ultimate", ChatFormatting.WHITE, "For Bomb Defuse. Points for kills, rounds, plant and defuse.", "Fixed during the match."), false, 0, null);
-            for (int i = 1; i <= Ultimate.KEYS.length; i++) {
-                int id = i;
-                put(36 + i, icon(Ultimate.ICONS[i - 1], Ultimate.NAMES[i - 1] + ": " + Ultimate.cost(i) + " points", ChatFormatting.YELLOW, Ultimate.LORE[i - 1]),
-                        Ultimate.choice(player) == i, 0, () -> Ultimate.choose(player, id));
-            }
+            put(36, icon("minecraft:paper", "Ultimate", ChatFormatting.WHITE, "For Bomb Defuse. Points for kills, rounds, plant and defuse.", "Picked at the start of the match."), false, 0, null);
+            for (int i = 1; i <= Ultimate.KEYS.length; i++)
+                put(36 + i, icon(Ultimate.ICONS[i - 1], Ultimate.NAMES[i - 1] + ": " + Ultimate.cost(i) + " points", ChatFormatting.YELLOW, Ultimate.LORE[i - 1]), false, 0, null);
         }
         if (match) put(49, icon("minecraft:ender_eye", "Watch the match", ChatFormatting.AQUA, "Come back with /lobby."), false, 0, () -> watchMatch(player));
         else if (state == WAIT || state == TEAM) put(49, icon(ready ? "minecraft:lime_concrete" : "minecraft:red_concrete", state == WAIT ? ready ? "You want to START THE VOTE" : "Start the vote?" : ready ? "You are READY" : "Ready?", ready ? ChatFormatting.GREEN : ChatFormatting.RED,

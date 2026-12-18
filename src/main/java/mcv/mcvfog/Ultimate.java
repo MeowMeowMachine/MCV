@@ -91,8 +91,8 @@ import java.util.UUID;
 
 /**
  * Ultimates of Bomb Defuse, charged like in Valorant: one point per kill, points stay over rounds and death, using it costs all of them.
- * Every player picks one in the lobby (LobbyMenu). Key, texts and map: UltimateClient, UltimateMap. Names and numbers: docs/plan_ultimates/INTERFACE.md.
- * Scores: mcv.ult (choice 1..4, 0 = Artillery Strike), mcv.ult_pts; #ult_lock mcv.game (locked site of this round). Both stay with a relog.
+ * Every player picks one at the start of the match (UltimatePick). Key, texts and map: UltimateClient, UltimateMap. Names and numbers: docs/plan_ultimates/INTERFACE.md.
+ * Scores: mcv.ult (choice 1..5, 0 = none yet, see choice()), mcv.ult_pts; #ult_lock mcv.game (locked site of this round). Both stay with a relog.
  */
 @EventBusSubscriber(modid = McvFog.MODID)
 public final class Ultimate {
@@ -138,9 +138,9 @@ public final class Ultimate {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(McvFog.MODID, id));
     }
 
-    static final int PRESS = 0, STRIKE = 1, LOCK = 2, CLOSE = 3, RELEASE = 4;
+    static final int PRESS = 0, STRIKE = 1, LOCK = 2, CLOSE = 3, RELEASE = 4, PICK = 5;
 
-    /** Client to server. PRESS: the key. STRIKE: target x z. LOCK: x = site 1 or 2. CLOSE: the map was closed. RELEASE: the key was let go. */
+    /** Client to server. PRESS: the key. STRIKE: target x z. LOCK: x = site 1 or 2. CLOSE: the map was closed. RELEASE: the key was let go. PICK: x = ultimate in the pick phase. */
     record Cast(int what, int x, int z) implements CustomPacketPayload {
         static final Type<Cast> TYPE = Ultimate.type("ult_cast");
         static final StreamCodec<FriendlyByteBuf, Cast> CODEC = StreamCodec.of(
@@ -297,6 +297,7 @@ public final class Ultimate {
         r.playToClient(Fx.TYPE, Fx.CODEC, (p, ctx) -> ctx.enqueueWork(() -> UltimateFx.play(p)));
         r.playToClient(Falling.TYPE, Falling.CODEC, (p, ctx) -> ctx.enqueueWork(() -> UltimateShell.add(p)));
         r.playToClient(Mates.TYPE, Mates.CODEC, (p, ctx) -> ctx.enqueueWork(() -> UltimateMap.mates(p.all())));
+        r.playToClient(UltimatePick.Board.TYPE, UltimatePick.Board.CODEC, (p, ctx) -> ctx.enqueueWork(() -> UltimatePickScreen.board(p)));
     }
 
     // ---------------------------------------------------------------- scores
@@ -311,15 +312,14 @@ public final class Ultimate {
 
     static void cost(int id, int points) { Loot.setScore("mcv.config", "Ult_" + KEYS[id - 1], Mth.clamp(points, 1, 20)); }
 
+    /** Always 1..5. No pick yet (0): in a match drawn now by the rule of UltimatePick and kept; during the pick phase and outside a match Artillery, not kept. */
     static int choice(ServerPlayer p) {
         int id = Loot.score("mcv.ult", p.getScoreboardName());
-        return id < 1 || id > KEYS.length ? ARTILLERY : id;
-    }
-
-    /** In the lobby only: fixed during the match, also for who left it and may come back. */
-    static void choose(ServerPlayer p, int id) {
-        if (Loot.matchRunning() && (p.getTags().contains("mcv.player") || Loot.score("mcv.left", p.getScoreboardName()) > 0)) own(p, "Your ultimate is fixed during the match", RED);
-        else Loot.setScore("mcv.ult", p.getScoreboardName(), id);
+        if (id >= 1 && id <= KEYS.length) return id;
+        if (!Loot.matchRunning() || !p.getTags().contains("mcv.player") || UltimatePick.open()) return ARTILLERY;
+        id = UltimatePick.draw(p);
+        Loot.setScore("mcv.ult", p.getScoreboardName(), id);
+        return id;
     }
 
     static int points(ServerPlayer p) { return Math.min(cost(choice(p)), Loot.score("mcv.ult_pts", p.getScoreboardName())); }
@@ -413,7 +413,7 @@ public final class Ultimate {
             points(p, Math.min(cost(choice(p)), points(p) + now - old));
             if (ready(p)) nowReady(p);
         }
-        if (told == game("#match") || game("#state") != 1 || !counts()) return;
+        if (told == game("#match") || game("#state") != 1 || !counts() || UltimatePick.open()) return;
         told = game("#match");
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.getTags().contains("mcv.player"))
             Lobby.tell(p, Lobby.text("Your ultimate: " + NAMES[choice(p) - 1], ChatFormatting.YELLOW)
@@ -426,7 +426,7 @@ public final class Ultimate {
         SENT.keySet().removeIf(c -> online.stream().noneMatch(p -> p.connection == c));
         LOCK_SHOWN.keySet().removeIf(c -> online.stream().noneMatch(p -> p.connection == c));
         TESTERS.removeIf(id -> server.getPlayerList().getPlayer(id) == null);
-        boolean counts = counts();
+        boolean counts = counts() && !UltimatePick.open(); // picking: nothing to show yet
         Map<ServerPlayer, Integer> marks = new HashMap<>();
         if (counts) for (ServerPlayer q : online) if (alive(q) || active(q) > 0) {
             int mark = active(q) > 0 ? active(q) + 8 * HEAD_ACTIVE : casting(q) ? CASTS.stream().filter(c -> c.p == q).findFirst().get().kind + 8 * HEAD_CASTING
@@ -519,7 +519,10 @@ public final class Ultimate {
     // ---------------------------------------------------------------- using it
 
     /** What the key does for this player: Lockdown makes no sense for attackers, theirs is a Sabotage. Sides swap, so no choice is bound to one. */
-    private static int effect(ServerPlayer p) { return choice(p) == LOCKDOWN && team(p).equals("mcv.t") ? SABOTAGE : choice(p); }
+    private static int effect(ServerPlayer p) { return shown(choice(p), team(p).equals("mcv.t")); }
+
+    /** What an ultimate does for this side. */
+    static int shown(int id, boolean t) { return id == LOCKDOWN && t ? SABOTAGE : id; }
 
     /** Why not now, null = go. */
     private static String refuse(ServerPlayer p) {
@@ -556,6 +559,10 @@ public final class Ultimate {
     private static String site(int n) { return n == 2 ? "B" : "A"; }
 
     private static void cast(ServerPlayer p, Cast c) {
+        if (c.what == PICK) {
+            UltimatePick.pick(p, c.x);
+            return;
+        }
         Integer open = AIMING.get(p.getUUID());
         if (c.what == CLOSE) {
             AIMING.remove(p.getUUID());
@@ -1376,7 +1383,10 @@ public final class Ultimate {
     }
 
     /** Like Valorant: one point for planting, one for defusing (Bomb), one for every player at each round start (Maps.round). */
-    static void bonus(ServerPlayer p) { if (on() && p.getTags().contains("mcv.player") && !ready(p)) give(p, 1); }
+    static void bonus(ServerPlayer p) {
+        // a new match whose points are not reset yet (round/start of round 1): the point would be lost, and the pick of the last match named
+        if (on() && p.getTags().contains("mcv.player") && game("#match") == game("#ult_match") && !ready(p)) give(p, 1);
+    }
 
     static void round(MinecraftServer server) { server.getPlayerList().getPlayers().forEach(Ultimate::bonus); }
 
@@ -1412,12 +1422,13 @@ public final class Ultimate {
                 .then(Commands.literal("off").executes(ctx -> run(ctx, p -> { on(false); own(p, "Ultimates: off", RED); })))
                 .then(Commands.literal("ready").executes(ctx -> run(ctx, p -> give(p, 20))))
                 .then(Commands.literal("map").executes(ctx -> run(ctx, p -> openMap(p, -ARTILLERY))))
+                .then(Commands.literal("pick").then(Commands.literal("start").executes(ctx -> UltimatePick.start(ctx.getSource().getServer())))) // round/start
                 .then(Commands.literal("test").then(Commands.argument("what", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(TESTS, b))
                         .executes(ctx -> run(ctx, p -> test(p, StringArgumentType.getString(ctx, "what"), false)))
                         .then(Commands.literal("victim").executes(ctx -> run(ctx, p -> test(p, StringArgumentType.getString(ctx, "what"), true))))));
     }
 
-    private static final List<String> TESTS = java.util.stream.Stream.concat(Arrays.stream(KEYS), java.util.stream.Stream.of("hud")).toList();
+    private static final List<String> TESTS = java.util.stream.Stream.concat(Arrays.stream(KEYS), java.util.stream.Stream.of("hud", "pick")).toList();
 
     /** Like the real cast, as the caster or as the victim (an enemy of the caster). */
     private static void test(ServerPlayer p, String what, boolean victim) {
@@ -1451,6 +1462,7 @@ public final class Ultimate {
                 else if (!victim) openMap(p, -LOCKDOWN);
                 else lockdown(p, nearest(a, p.position()), true, true);
             }
+            case "pick" -> UltimatePick.test(p);
             case "hud" -> {
                 TEST_HUD.put(p.getUUID(), clock);
                 TopBar.TESTS.add(p.getUUID());

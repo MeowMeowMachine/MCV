@@ -57,6 +57,18 @@ public final class UltimateCheck {
                 check(x > b[0] && x < b[2] && z > b[1] && z < b[3], "site inside");
             }
         }
+        // pick phase: the rule of UltimatePick
+        check(UltimatePick.allowed(List.of(), 5, 1) && UltimatePick.allowed(List.of(1), 5, 1), "pick: 2 the same are fine");
+        check(!UltimatePick.allowed(List.of(1, 1), 5, 1) && UltimatePick.allowed(List.of(1, 1), 5, 2) && !UltimatePick.allowed(List.of(), 5, 0) && !UltimatePick.allowed(List.of(), 5, 6), "pick: the 3rd is refused");
+        check(UltimatePick.allowed(List.of(2, 1), 5, 1), "pick: a change frees the old one (A and B on 1, A goes to 2: C gets 1)");
+        var rng = new java.util.Random(7);
+        for (int i = 0; i < 200; i++) if (UltimatePick.random(List.of(1, 2, 3, 4), 5, rng) != 5 || UltimatePick.random(List.of(1, 1, 2, 3, 4, 5), 8, rng) == 1) throw new AssertionError("random");
+        check(UltimatePick.random(List.of(1, 1, 2, 2, 3, 3, 4, 4, 5, 5), 10, rng) >= 1, "pick: random prefers what nobody holds, never a full one, all full still gives one");
+        check(UltimatePick.cap(1) == 2 && UltimatePick.cap(10) == 2 && UltimatePick.cap(11) == 3 && UltimatePick.cap(15) == 3 && UltimatePick.cap(16) == 4 && UltimatePick.cap(11) * 5 >= 11, "pick: cap grows from 11 players");
+        check(Ultimate.shown(Ultimate.LOCKDOWN, true) == Ultimate.SABOTAGE && Ultimate.shown(Ultimate.LOCKDOWN, false) == Ultimate.LOCKDOWN && Ultimate.shown(Ultimate.SABOTAGE, true) == Ultimate.SABOTAGE
+                && Ultimate.shown(Ultimate.EE1D, true) == Ultimate.EE1D, "pick: attackers' Lockdown is a Sabotage");
+        check(same(UltimatePick.Board.CODEC, new UltimatePick.Board(10, 3, true, 2, List.of(7, 9, 7, 9, 6), List.of(List.of("a", "b"), List.of(), List.of("Mate1"), List.of(), List.of())))
+                && same(UltimatePick.Board.CODEC, UltimatePick.Board.SHUT) && same(Ultimate.Cast.CODEC, new Ultimate.Cast(Ultimate.PICK, 5, 0)), "packets pick board, pick");
         check(Ultimate.bounds(null) == null && Ultimate.bounds(new com.google.gson.JsonObject()) == null, "no map, no sites");
     }
 

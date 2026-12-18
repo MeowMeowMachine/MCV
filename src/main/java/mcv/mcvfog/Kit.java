@@ -472,7 +472,7 @@ public final class Kit {
     static void giveFree(ServerPlayer p) {
         if (!isGun(p.getInventory().getItem(SECOND))) {
             boolean t = p.getTeam() != null && p.getTeam().getName().equals("mcv.t");
-            p.getInventory().setItem(SECOND, freeGun(p, t ? "tacz:glock_17" : "tacz:p320"));
+            p.getInventory().setItem(SECOND, freeGun(p, t ? "tacz:p320" : "tacz:glock_17"));
         }
         Shop.standard(p);
         Perk.apply(p);
