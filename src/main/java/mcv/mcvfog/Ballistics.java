@@ -199,7 +199,8 @@ final class Ballistics {
                 e.setDamageAmount(DummyMeter.sniper(dmg * (e.isHeadShot() ? head : 1), e.isHeadShot(), sniper, level, victim.getMaxHealth()));
                 return;
             }
-            float life = DummyMeter.LIFE[DummyMeter.armor(level, armorPiercing(bullet))];
+            Shot shot = SHOTS.get(bullet);
+            float life = (shot != null && shot.pellet ? DummyMeter.PELLET_LIFE : DummyMeter.LIFE)[DummyMeter.armor(level, armorPiercing(bullet))];
             e.setDamageAmount(dmg * (e.isHeadShot() ? head : 1) * FREE / (life * TOUGH));
         }
 

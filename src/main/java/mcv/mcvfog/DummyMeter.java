@@ -19,6 +19,11 @@ final class DummyMeter {
     static final float HEALTH = 30;
     /** Free, Scout, Patrol, Assault, Juggernaut. What the armor is worth against guns, also in tools/guns/overrides.py and page.html. */
     static final float[] LIFE = {1, 1.53F, 2.07F, 2.6F, 3.4F};
+    /**
+     * LIFE against shotgun pellets (user 2026-12-19: shotguns much stronger, a full shell up close kills up to Patrol, Assault in 2, Juggernaut
+     * in 3). Heavy plates stop pellets better, so a strong shell does not kill everybody. Same numbers in tools/guns/overrides.py PELLET_ARMOR.
+     */
+    static final float[] PELLET_LIFE = {1, 1.53F, 2.07F, 3.0F, 5.0F};
     /** Most that a body hit of a sniper below .50 does (and the .50 through Assault and Juggernaut vests). */
     static final float MAX_BODY = 27;
     /**
