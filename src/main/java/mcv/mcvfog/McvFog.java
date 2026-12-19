@@ -307,7 +307,7 @@ public final class McvFog {
                 .then(Commands.literal("rejoin").executes(ctx -> Admin.rejoin(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("leave").executes(ctx -> Lobby.command(ctx.getSource().getPlayerOrException(), true))));
         event.getDispatcher().register(Commands.literal("mcv") // helper commands; Actors adds its own, so the permission sits on each branch
-                .then(Dummy.book().requires(s -> s.hasPermission(2)))
+                .then(Dummy.bookCommand().requires(s -> s.hasPermission(2)))
                 .then(TopBar.command().requires(s -> s.hasPermission(2)))
                 .then(Ultimate.command())
                 .then(Tune.command())
