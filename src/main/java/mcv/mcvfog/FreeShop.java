@@ -75,6 +75,7 @@ final class FreeShop {
             if (out.containsKey(id)) continue;
             ItemStack gun = Shop.gunStack(p.server, id);
             if (gun.isEmpty()) continue;
+            Skins.apply(p, gun);
             CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.remove("AttachmentLock")); // attachments go on in the TaCZ refit screen
             out.put(id, new Entry(label(gun, Shop.name(gun), "Click: take one", "Right click: attachments"), List.of(gun), id));
         }
@@ -83,7 +84,7 @@ final class FreeShop {
 
     private static List<Entry> gear(ServerPlayer p) {
         List<Entry> out = new ArrayList<>();
-        for (String knife : List.of("lrtactical:karambit", "lrtactical:dagger")) {
+        for (String knife : List.of(Skins.DAGGER)) {
             CompoundTag d = new CompoundTag();
             d.putString("MeleeWeaponId", knife);
             ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("lrtactical:melee")));

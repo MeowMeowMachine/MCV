@@ -1,0 +1,134 @@
+{
+ "state_machine": "tacz:qr_24_state_machine",
+ "ads_preset": "tacz:renew",
+ "model": "tacz:gun/qr_24_geo",
+ "texture": "mcvfog:skins/qr_24_dragonscale",
+ "hud": "tacz:gun/hud/qr_24",
+ "slot": "mcvfog:skins/qr_24_dragonscale_slot",
+ "animation": "tacz:qr_24",
+ "use_default_animation": "rifle",
+ "third_person_animation": "default",
+ "transform": {
+  "scale": {
+   "thirdperson": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "ground": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "fixed": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  }
+ },
+ "muzzle_flash": {
+  "type": "renew",
+  "texture": "tacz:flash/common_muzzle_flash",
+  "scale": 0.75,
+  "smoke_scale": 1.45,
+  "initial_speed_scale": 1.5,
+  "smoke_directions": [
+   {
+    "plane_angle": 45,
+    "out_angle": 0
+   },
+   {
+    "plane_angle": -45,
+    "out_angle": 0
+   },
+   {
+    "plane_angle": 135,
+    "out_angle": 0
+   },
+   {
+    "plane_angle": -135,
+    "out_angle": 0
+   }
+  ],
+  "smoke_spread_angle": 25
+ },
+ "iron_zoom": 1.33,
+ "model_fov": 60,
+ "zoom_model_fov": 48,
+ "shell": {
+  "model": "tacz:shell/6x43_shell",
+  "texture": "tacz:shell/6x43_shell",
+  "initial_velocity": [
+   5,
+   2,
+   1
+  ],
+  "random_velocity": [
+   1,
+   1,
+   0.25
+  ],
+  "acceleration": [
+   0.0,
+   -10,
+   0.0
+  ],
+  "angular_velocity": [
+   360,
+   -1200,
+   90
+  ],
+  "living_time": 1.0
+ },
+ "sounds": {
+  "shoot": "tacz:qr24/qr24_shoot",
+  "shoot_3p": "tacz:qr24/qr24_shoot_3p",
+  "draw": "tacz:qr24/qr24_draw",
+  "put_away": "tacz:qr24/qr24_put_away",
+  "silence": "tacz:qr24/qr24_silence",
+  "silence_3p": "tacz:qr24/qr24_silence_3p",
+  "melee_push": "tacz:melee_stock/melee_stock_01",
+  "melee_stock": "tacz:melee_stock/melee_stock_02"
+ },
+ "offhand_show": {
+  "pos": [
+   2,
+   20,
+   3.5
+  ],
+  "rotate": [
+   0,
+   0,
+   60
+  ],
+  "scale": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "hotbar_show": {
+  "0": {
+   "pos": [
+    -2,
+    20,
+    3
+   ],
+   "rotate": [
+    -180,
+    0,
+    120
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  }
+ },
+ "lod": {
+  "model": "tacz:gun/qr_24_geo",
+  "texture": "mcvfog:skins/qr_24_dragonscale"
+ }
+}

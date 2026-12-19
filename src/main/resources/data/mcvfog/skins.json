@@ -1,0 +1,535 @@
+{
+ "cases": [
+  {
+   "id": "street",
+   "name": "Street Case",
+   "price": 50,
+   "odds": {
+    "blue": 77.6,
+    "purple": 16.0,
+    "pink": 3.2,
+    "red": 0.7,
+    "gold": 2.5
+   },
+   "legendary": "tacz:ak47"
+  },
+  {
+   "id": "frontline",
+   "name": "Frontline Case",
+   "price": 50,
+   "odds": {
+    "blue": 70.2,
+    "purple": 19.0,
+    "pink": 6.0,
+    "red": 2.3,
+    "gold": 2.5
+   },
+   "legendary": "tacz:glock_17"
+  },
+  {
+   "id": "apex",
+   "name": "Apex Case",
+   "price": 50,
+   "odds": {
+    "blue": 59.0,
+    "purple": 24.0,
+    "pink": 10.0,
+    "red": 4.5,
+    "gold": 2.5
+   },
+   "legendary": "lrtactical:karambit"
+  }
+ ],
+ "skins": [
+  {
+   "id": "p320_asphalt",
+   "gun": "tacz:p320",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Asphalt",
+   "texture": "p320_asphalt",
+   "display": "mcvfog:p320_asphalt_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "b93r_back_alley",
+   "gun": "tacz:b93r",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Back Alley",
+   "texture": "b93r_back_alley",
+   "display": "mcvfog:b93r_back_alley_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "makten_single_taktis_mossbrick",
+   "gun": "daffas_arsenal:makten_single_taktis",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Mossbrick",
+   "texture": "makten_single_taktis_mossbrick",
+   "display": "mcvfog:makten_single_taktis_mossbrick_display",
+   "cat": "smg"
+  },
+  {
+   "id": "rhino357_rust_belt",
+   "gun": "tacz:rhino357",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Rust Belt",
+   "texture": "rhino357_rust_belt",
+   "display": "mcvfog:rhino357_rust_belt_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "sgputer_bengal",
+   "gun": "daffas_arsenal:sgputer",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Bengal",
+   "texture": "sgputer_bengal",
+   "display": "mcvfog:sgputer_bengal_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "m870_sandstorm",
+   "gun": "tacz:m870",
+   "case": "street",
+   "rarity": "blue",
+   "name": "Sandstorm",
+   "texture": "m870_sandstorm",
+   "display": "mcvfog:m870_sandstorm_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "taurus500_neon_alley",
+   "gun": "tacz:taurus500",
+   "case": "street",
+   "rarity": "purple",
+   "name": "Neon Alley",
+   "texture": "taurus500_neon_alley",
+   "display": "mcvfog:taurus500_neon_alley_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "uzi_graffiti",
+   "gun": "tacz:uzi",
+   "case": "street",
+   "rarity": "purple",
+   "name": "Graffiti",
+   "texture": "uzi_graffiti",
+   "display": "mcvfog:uzi_graffiti_display",
+   "cat": "smg"
+  },
+  {
+   "id": "urgi_night_shift",
+   "gun": "tacz:urgi",
+   "case": "street",
+   "rarity": "purple",
+   "name": "Night Shift",
+   "texture": "urgi_night_shift",
+   "display": "mcvfog:urgi_night_shift_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "spasi15_hazard_pay",
+   "gun": "daffas_arsenal:spasi15",
+   "case": "street",
+   "rarity": "purple",
+   "name": "Hazard Pay",
+   "texture": "spasi15_hazard_pay",
+   "display": "mcvfog:spasi15_hazard_pay_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "cz75_koi",
+   "gun": "tacz:cz75",
+   "case": "street",
+   "rarity": "pink",
+   "name": "Koi",
+   "texture": "cz75_koi",
+   "display": "mcvfog:cz75_koi_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "mk18_metro_lines",
+   "gun": "tacz:mk18",
+   "case": "street",
+   "rarity": "pink",
+   "name": "Metro Lines",
+   "texture": "mk18_metro_lines",
+   "display": "mcvfog:mk18_metro_lines_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "m700_stained_glass",
+   "gun": "tacz:m700",
+   "case": "street",
+   "rarity": "pink",
+   "name": "Stained Glass",
+   "texture": "m700_stained_glass",
+   "display": "mcvfog:m700_stained_glass_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "deagle_sunset_strip",
+   "gun": "tacz:deagle",
+   "case": "street",
+   "rarity": "red",
+   "name": "Sunset Strip",
+   "texture": "deagle_sunset_strip",
+   "display": "mcvfog:deagle_sunset_strip_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "vector45_overdrive",
+   "gun": "tacz:vector45",
+   "case": "street",
+   "rarity": "red",
+   "name": "Overdrive",
+   "texture": "vector45_overdrive",
+   "display": "mcvfog:vector45_overdrive_display",
+   "cat": "smg"
+  },
+  {
+   "id": "ssg69_ranger",
+   "gun": "daffas_arsenal:ssg69",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Ranger",
+   "texture": "ssg69_ranger",
+   "display": "mcvfog:ssg69_ranger_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "m1897_trench",
+   "gun": "tacz:m1897",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Trench",
+   "texture": "m1897_trench",
+   "display": "mcvfog:m1897_trench_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "nova9_delta_tiger",
+   "gun": "daffas_arsenal:nova9",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Delta Tiger",
+   "texture": "nova9_delta_tiger",
+   "display": "mcvfog:nova9_delta_tiger_display",
+   "cat": "smg"
+  },
+  {
+   "id": "sks_tactical_arctic_drift",
+   "gun": "tacz:sks_tactical",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Arctic Drift",
+   "texture": "sks_tactical_arctic_drift",
+   "display": "mcvfog:sks_tactical_arctic_drift_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "hk_mp7a1_dust_line",
+   "gun": "tacz:hk_mp7a1",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Dust Line",
+   "texture": "hk_mp7a1_dust_line",
+   "display": "mcvfog:hk_mp7a1_dust_line_display",
+   "cat": "smg"
+  },
+  {
+   "id": "aa12_ironside",
+   "gun": "tacz:aa12",
+   "case": "frontline",
+   "rarity": "blue",
+   "name": "Ironside",
+   "texture": "aa12_ironside",
+   "display": "mcvfog:aa12_ironside_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "mk14_night_vision",
+   "gun": "tacz:mk14",
+   "case": "frontline",
+   "rarity": "purple",
+   "name": "Night Vision",
+   "texture": "mk14_night_vision",
+   "display": "mcvfog:mk14_night_vision_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "fn_fal_blood_orange",
+   "gun": "tacz:fn_fal",
+   "case": "frontline",
+   "rarity": "purple",
+   "name": "Blood Orange",
+   "texture": "fn_fal_blood_orange",
+   "display": "mcvfog:fn_fal_blood_orange_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "svd_verdigris",
+   "gun": "tacz:svd",
+   "case": "frontline",
+   "rarity": "purple",
+   "name": "Verdigris",
+   "texture": "svd_verdigris",
+   "display": "mcvfog:svd_verdigris_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "nova6_pop_art",
+   "gun": "daffas_arsenal:nova6",
+   "case": "frontline",
+   "rarity": "purple",
+   "name": "Pop Art",
+   "texture": "nova6_pop_art",
+   "display": "mcvfog:nova6_pop_art_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "ump45_cold_snap",
+   "gun": "tacz:ump45",
+   "case": "frontline",
+   "rarity": "pink",
+   "name": "Cold Snap",
+   "texture": "ump45_cold_snap",
+   "display": "mcvfog:ump45_cold_snap_display",
+   "cat": "smg"
+  },
+  {
+   "id": "qr_24_dragonscale",
+   "gun": "tacz:qr_24",
+   "case": "frontline",
+   "rarity": "pink",
+   "name": "Dragonscale",
+   "texture": "qr_24_dragonscale",
+   "display": "mcvfog:qr_24_dragonscale_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "p90_plasma_flow",
+   "gun": "tacz:p90",
+   "case": "frontline",
+   "rarity": "pink",
+   "name": "Plasma Flow",
+   "texture": "p90_plasma_flow",
+   "display": "mcvfog:p90_plasma_flow_display",
+   "cat": "smg"
+  },
+  {
+   "id": "hk_mp5a5_ember_steel",
+   "gun": "tacz:hk_mp5a5",
+   "case": "frontline",
+   "rarity": "red",
+   "name": "Ember Steel",
+   "texture": "hk_mp5a5_ember_steel",
+   "display": "mcvfog:hk_mp5a5_ember_steel_display",
+   "cat": "smg"
+  },
+  {
+   "id": "m4a1_redline_hex",
+   "gun": "tacz:m4a1",
+   "case": "frontline",
+   "rarity": "red",
+   "name": "Redline Hex",
+   "texture": "m4a1_redline_hex",
+   "display": "mcvfog:m4a1_redline_hex_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "apacoba9_tidal",
+   "gun": "daffas_arsenal:apacoba9",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Tidal",
+   "texture": "apacoba9_tidal",
+   "display": "mcvfog:apacoba9_tidal_display",
+   "cat": "smg"
+  },
+  {
+   "id": "harpa9_coral",
+   "gun": "daffas_arsenal:harpa9",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Coral",
+   "texture": "harpa9_coral",
+   "display": "mcvfog:harpa9_coral_display",
+   "cat": "smg"
+  },
+  {
+   "id": "rpk_taiga",
+   "gun": "tacz:rpk",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Taiga",
+   "texture": "rpk_taiga",
+   "display": "mcvfog:rpk_taiga_display",
+   "cat": "mg"
+  },
+  {
+   "id": "rpd_gridlock",
+   "gun": "daffas_arsenal:rpd",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Gridlock",
+   "texture": "rpd_gridlock",
+   "display": "mcvfog:rpd_gridlock_display",
+   "cat": "mg"
+  },
+  {
+   "id": "scarhahaha_dune",
+   "gun": "daffas_arsenal:scarhahaha",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Dune",
+   "texture": "scarhahaha_dune",
+   "display": "mcvfog:scarhahaha_dune_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "hk417_slate_stripe",
+   "gun": "daffas_arsenal:hk417",
+   "case": "apex",
+   "rarity": "blue",
+   "name": "Slate Stripe",
+   "texture": "hk417_slate_stripe",
+   "display": "mcvfog:hk417_slate_stripe_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "pkm_cinder",
+   "gun": "tacz:pkm",
+   "case": "apex",
+   "rarity": "purple",
+   "name": "Cinder",
+   "texture": "pkm_cinder",
+   "display": "mcvfog:pkm_cinder_display",
+   "cat": "mg"
+  },
+  {
+   "id": "fn_evolys_storm_front",
+   "gun": "tacz:fn_evolys",
+   "case": "apex",
+   "rarity": "purple",
+   "name": "Storm Front",
+   "texture": "fn_evolys_storm_front",
+   "display": "mcvfog:fn_evolys_storm_front_display",
+   "cat": "mg"
+  },
+  {
+   "id": "m95_mirage",
+   "gun": "tacz:m95",
+   "case": "apex",
+   "rarity": "purple",
+   "name": "Mirage",
+   "texture": "m95_mirage",
+   "display": "mcvfog:m95_mirage_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "hm50b_biohazard",
+   "gun": "tacz:hm50b",
+   "case": "apex",
+   "rarity": "purple",
+   "name": "Biohazard",
+   "texture": "hm50b_biohazard",
+   "display": "mcvfog:hm50b_biohazard_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "m1014_kintsugi",
+   "gun": "tacz:m1014",
+   "case": "apex",
+   "rarity": "pink",
+   "name": "Kintsugi",
+   "texture": "m1014_kintsugi",
+   "display": "mcvfog:m1014_kintsugi_display",
+   "cat": "shotgun"
+  },
+  {
+   "id": "mrad_aurora",
+   "gun": "tacz:mrad",
+   "case": "apex",
+   "rarity": "pink",
+   "name": "Aurora",
+   "texture": "mrad_aurora",
+   "display": "mcvfog:mrad_aurora_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "mg338_cyber_hex",
+   "gun": "daffas_arsenal:mg338",
+   "case": "apex",
+   "rarity": "pink",
+   "name": "Cyber Hex",
+   "texture": "mg338_cyber_hex",
+   "display": "mcvfog:mg338_cyber_hex_display",
+   "cat": "mg"
+  },
+  {
+   "id": "m249_inferno",
+   "gun": "tacz:m249",
+   "case": "apex",
+   "rarity": "red",
+   "name": "Inferno",
+   "texture": "m249_inferno",
+   "display": "mcvfog:m249_inferno_display",
+   "cat": "mg"
+  },
+  {
+   "id": "ai_awp_warbird",
+   "gun": "tacz:ai_awp",
+   "case": "apex",
+   "rarity": "red",
+   "name": "Warbird",
+   "texture": "ai_awp_warbird",
+   "display": "mcvfog:ai_awp_warbird_display",
+   "cat": "sniper"
+  },
+  {
+   "id": "glock_17_prism_circuit",
+   "gun": "tacz:glock_17",
+   "case": "frontline",
+   "rarity": "gold",
+   "name": "Prism Circuit",
+   "texture": "glock_17_prism_circuit",
+   "display": "mcvfog:glock_17_prism_circuit_display",
+   "cat": "pistol"
+  },
+  {
+   "id": "ak47_emberwyrm",
+   "gun": "tacz:ak47",
+   "case": "street",
+   "rarity": "gold",
+   "name": "Emberwyrm",
+   "texture": "ak47_emberwyrm",
+   "display": "mcvfog:ak47_emberwyrm_display",
+   "cat": "rifle"
+  },
+  {
+   "id": "karambit_nebula",
+   "gun": "lrtactical:karambit",
+   "case": "apex",
+   "rarity": "gold",
+   "name": "Nebula",
+   "texture": "karambit_nebula",
+   "display": "mcvfog:karambit_nebula",
+   "cat": "knife"
+  },
+  {
+   "id": "karambit_plain",
+   "gun": "lrtactical:karambit",
+   "case": "frontline",
+   "rarity": "red",
+   "name": "Karambit",
+   "texture": "base",
+   "display": "lrtactical:karambit",
+   "cat": "knife"
+  }
+ ]
+}

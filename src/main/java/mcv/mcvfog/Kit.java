@@ -94,6 +94,12 @@ public final class Kit {
 
     public static boolean isPane(ItemStack s) { return has(s, "mcv_lock"); }
 
+    private static boolean hasPane(ServerPlayer p) {
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (isPane(inv.getItem(i))) return true;
+        return false;
+    }
+
     private static boolean free(ItemStack s) { return s.isEmpty() || isPane(s); }
 
     static boolean isGun(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals("tacz:modern_kinetic_gun"); }
@@ -172,7 +178,7 @@ public final class Kit {
             s.set(DataComponents.HIDE_TOOLTIP, Unit.INSTANCE);
             return s;
         }
-        if (slot == KNIFE) return knife(p.getTeam() != null && p.getTeam().getName().equals("mcv.t") ? "lrtactical:dagger" : "lrtactical:karambit");
+        if (slot == KNIFE) return knife(Skins.knifeId(p)); // everybody: the dagger, or the knife skin (dagger stats, karambit look)
         if (slot != MULTI) return null;
         if (p.getTags().contains("mcv.shopping") || p.getTags().contains("mcv.range")) return fixed(1);
         if (isC4(p.getInventory().getItem(MULTI))) return null;
@@ -488,7 +494,7 @@ public final class Kit {
 
     /** Cannot be dropped, looted or refunded. */
     private static ItemStack freeGun(ServerPlayer p, String id) {
-        ItemStack s = Shop.gunStack(p.server, id);
+        ItemStack s = Skins.apply(p, Shop.gunStack(p.server, id));
         CompoundTag d = data(s);
         d.putBoolean("mcv_free", true);
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(d));
@@ -524,7 +530,9 @@ public final class Kit {
     /** Shop test outside a match: the own inventory waits in the player data (kept on death) and comes back. */
     static void shopTest(ServerPlayer p, boolean on) {
         CompoundTag root = p.getPersistentData(), keep = root.getCompound(Player.PERSISTED_NBT_TAG);
-        if (on == keep.contains("mcv_inv")) return;
+        if (!on && !keep.contains("mcv_inv")) return;
+        if (on && keep.contains("mcv_inv") && hasPane(p)) return; // already in a test: never save the kit over the own things
+        // on: always save the inventory of now. An old save (match/start ends a test by datapack only) would else come back on leaving
         if (on) keep.put("mcv_inv", p.getInventory().save(new ListTag()));
         root.put(Player.PERSISTED_NBT_TAG, keep);
         p.getInventory().clearContent();
@@ -533,6 +541,8 @@ public final class Kit {
         if (on) giveFree(p);
         else {
             p.getInventory().load(keep.getList("mcv_inv", Tag.TAG_COMPOUND));
+            Inventory inv = p.getInventory(); // slot panes of a match kit never come back into the lobby
+            for (int i = 0; i < inv.getContainerSize(); i++) if (isPane(inv.getItem(i))) inv.setItem(i, ItemStack.EMPTY);
             keep.remove("mcv_inv");
             Perk.reset(p);
         }

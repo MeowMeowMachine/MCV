@@ -195,6 +195,14 @@ public final class Dummy {
     }
 
     // ---------------------------------------------------------------- command
+    /** /mcv dummybook: the spawn eggs, the respawn items and the control book, same as /mcvfog dummy give. */
+    static LiteralArgumentBuilder<CommandSourceStack> book() {
+        return Commands.literal("dummybook").executes(ctx -> {
+            give(ctx.getSource().getPlayerOrException());
+            return 1;
+        });
+    }
+
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("dummy")

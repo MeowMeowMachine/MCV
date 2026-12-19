@@ -105,6 +105,7 @@ public final class Stats {
     static void statues(MinecraftServer server) {
         List<Podium.Row> top = ranking(server);
         ServerLevel level = server.overworld();
+        rankingBoard(level);
         for (Entity old : List.copyOf(level.getEntities(EntityTypeTest.forClass(Mob.class), m -> m.getTags().contains("mcv.statue.top")))) {
             int place = old.getTags().contains("mcv.statue.top.1") ? 1 : old.getTags().contains("mcv.statue.top.2") ? 2 : 3;
             String name = top.size() >= place ? top.get(place - 1).name() : null;
@@ -193,7 +194,28 @@ public final class Stats {
         Podium.Row r = top.get(place - 1);
         return Component.literal("#" + place + "  ").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
                 .append(Component.literal(r.name()).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("\n" + r.points() + " points\n" + bestLine(r)).withStyle(s -> s.withColor(ChatFormatting.GRAY).withBold(false)));
+                .append(Component.literal("\nKills " + get("kills", r.name()) + "\nWins " + get("wins", r.name()) + "\nK/D " + String.format(Locale.ROOT, "%.2f", kd(r.name())))
+                        .withStyle(s -> s.withColor(ChatFormatting.GRAY).withBold(false)));
+    }
+
+    /** The ranking board (tag mcv.text.best.5) stands 5 blocks in front of the podium texts, at the height of the other boards. Made here once, no datapack change. */
+    private static void rankingBoard(ServerLevel level) {
+        if (!level.getEntities(EntityType.TEXT_DISPLAY, d -> d.getTags().contains("mcv.text.best.5")).isEmpty()) return;
+        Entity first = null, third = null;
+        for (Entity d : level.getEntities(EntityType.TEXT_DISPLAY, d -> d.getTags().contains("mcv.lobby_text")))
+            if (d.getTags().contains("mcv.text.top.1")) first = d; else if (d.getTags().contains("mcv.text.top.3")) third = d;
+        if (first == null || third == null) return;
+        try {
+            CompoundTag t = net.minecraft.nbt.TagParser.parseTag("{id:\"minecraft:text_display\",Tags:[\"mcv.lobby_npc\",\"mcv.lobby_text\",\"mcv.text.best.5\"],billboard:\"fixed\",Rotation:[0f,0f],"
+                    + "brightness:{sky:15,block:15},shadow:1b,background:0,line_width:240,transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.8f,0.8f,0.8f]},text:'{\"text\":\"RANKING\"}'}");
+            net.minecraft.nbt.ListTag pos = new net.minecraft.nbt.ListTag();
+            pos.add(net.minecraft.nbt.DoubleTag.valueOf(first.getX()));
+            pos.add(net.minecraft.nbt.DoubleTag.valueOf(third.getY() - 0.85));
+            pos.add(net.minecraft.nbt.DoubleTag.valueOf(first.getZ() + 5));
+            t.put("Pos", pos);
+            Entity e = EntityType.loadEntityRecursive(t, level, x -> x);
+            if (e != null) level.addFreshEntity(e);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) { throw new IllegalStateException(ex); }
     }
 
     // ---------------------------------------------------------------- /mcv podium refresh | test | test clear
@@ -246,7 +268,7 @@ public final class Stats {
 
     /** A board on the wall: 1 ranking (points of the podium), 2 K/D, 4 play time. Place 3 is the figure that shows everybody himself (actor/Mirror). */
     static Component board(MinecraftServer server, int id) {
-        if (id == 1) {
+        if (id == 5) {
             List<Podium.Row> rows = ranking(server);
             MutableComponent out = Component.empty().append(Component.literal("RANKING").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             for (int i = 0; i < 5; i++) {
@@ -257,16 +279,18 @@ public final class Stats {
             }
             return out;
         }
-        ToDoubleFunction<String> value = switch (id) { case 1 -> n -> get("wins", n); case 2 -> Stats::kd; default -> n -> get("time", n); };
-        List<String> names = best(server, id == 1 ? "wins" : id == 4 ? "time" : "kills", id == 1 ? 1 : id == 4 ? 60 : LEAST_KILLS, value);
-        MutableComponent t = Component.literal(id == 1 ? "VICTORIES" : id == 2 ? "K / D" : "PLAY TIME").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        ToDoubleFunction<String> value = switch (id) { case 1 -> n -> get("kills", n); case 2 -> Stats::kd; default -> n -> get("time", n); };
+        // K/D and kills: everybody who played (the ranking list), not only those with kills or a score entry
+        List<String> names = id == 4 ? best(server, "time", 60, value)
+                : ranking(server).stream().map(Podium.Row::name).sorted(Comparator.comparingDouble(value).reversed().thenComparing(n -> n)).toList();
+        MutableComponent t = Component.literal(id == 1 ? "TOTAL KILLS" : id == 2 ? "K / D" : "PLAY TIME").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
         MutableComponent out = Component.empty().append(t);
         for (int i = 0; i < 5; i++) {
             String n = i < names.size() ? names.get(i) : null;
             out.append(Component.literal("\n" + (i + 1) + ".  ").withStyle(ChatFormatting.GRAY));
             if (n == null) out.append(Component.literal("-").withStyle(ChatFormatting.DARK_GRAY));
             else out.append(Component.literal(n + "  ").withStyle(ChatFormatting.WHITE)).append(Component.literal(switch (id) {
-                case 1 -> get("wins", n) + " / " + get("games", n);
+                case 1 -> String.valueOf(get("kills", n));
                 case 2 -> String.format(Locale.ROOT, "%.2f", kd(n));
                 default -> time(get("time", n));
             }).withStyle(ChatFormatting.GREEN));

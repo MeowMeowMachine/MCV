@@ -168,11 +168,6 @@ final class LobbyMenu extends ChestMenu {
                     count(server, "mcv.perk_vote", i) + " votes"), Lobby.vote(player, "mcv.perk_vote") == i, (int) count(server, "mcv.perk_vote", i), () -> choose(player, "mcv.perk_vote", id));
         }
 
-        if (Ultimate.on()) {
-            put(36, icon("minecraft:paper", "Ultimate", ChatFormatting.WHITE, "For Bomb Defuse. Points for kills, rounds, plant and defuse.", "Picked at the start of the match."), false, 0, null);
-            for (int i = 1; i <= Ultimate.KEYS.length; i++)
-                put(36 + i, icon(Ultimate.ICONS[i - 1], Ultimate.NAMES[i - 1] + ": " + Ultimate.cost(i) + " points", ChatFormatting.YELLOW, Ultimate.LORE[i - 1]), false, 0, null);
-        }
         if (match) put(49, icon("minecraft:ender_eye", "Watch the match", ChatFormatting.AQUA, "Come back with /lobby."), false, 0, () -> watchMatch(player));
         else if (state == WAIT || state == TEAM) put(49, icon(ready ? "minecraft:lime_concrete" : "minecraft:red_concrete", state == WAIT ? ready ? "You want to START THE VOTE" : "Start the vote?" : ready ? "You are READY" : "Ready?", ready ? ChatFormatting.GREEN : ChatFormatting.RED,
                 count(server, "mcv.ready", 1) + " / " + n + (state == WAIT ? " want to start" : " ready"), state == WAIT ? "All in: the vote for mode and map starts" : "All ready: the match starts"), ready, 0, () -> {

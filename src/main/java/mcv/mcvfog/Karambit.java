@@ -22,9 +22,6 @@ import java.util.WeakHashMap;
  */
 @EventBusSubscriber(modid = McvFog.MODID)
 public final class Karambit {
-    /** Knives that follow the rule. The T dagger keeps the normal LR Tactical damage. */
-    private static final Set<String> KNIVES = Set.of("lrtactical:karambit");
-
     /** Player and click of the LR Tactical attack running now (server thread), null outside one. */
     private static Player swinger;
     private static boolean right;
@@ -35,7 +32,7 @@ public final class Karambit {
     /** Called by KarambitMixin at the start and the end of MeleeItem.attack: who swings, with which click. */
     public static void swing(Player p, ItemStack held, boolean rightClick, boolean start) {
         if (p.level().isClientSide) return; // single player: the client thread must not touch the state of the server
-        swinger = start && KNIVES.contains(Kit.data(held).getString("MeleeWeaponId")) ? p : null;
+        swinger = start && Skins.isKnife(Kit.data(held).getString("MeleeWeaponId")) ? p : null;
         right = rightClick;
         if (!start) PENDING.clear(); // a hit that never reached LivingDamageEvent.Pre must not raise a later one
     }

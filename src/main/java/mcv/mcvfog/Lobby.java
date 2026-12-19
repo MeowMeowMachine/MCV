@@ -513,6 +513,10 @@ public final class Lobby {
         // the tools of Easy NPC change a statue, they do not vote
         if (p.isCreative() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).getNamespace().startsWith("easy_npc")) return false;
         if (!p.getTags().contains("mcv.in_lobby") || again(p)) return true;
+        if (e.getTags().contains("mcv.case_stand")) {   // case room: tag mcv.case.<id> picks the case
+            Cases.open(p, e.getTags().stream().filter(t -> t.startsWith("mcv.case.")).map(t -> t.substring(9)).findFirst().orElse(null));
+            return true;
+        }
         if (e.getTags().contains("mcv.zone.ready")) {
             if (vote(p, "mcv.team") == WATCH) p.displayClientMessage(text("You only watch. Click the spyglass to play.", ChatFormatting.RED), true);
             else ready(p, vote(p, "mcv.ready") != 1);
@@ -604,6 +608,8 @@ public final class Lobby {
 
     private static void compass(ServerPlayer p) {
         if (!locked(p)) return;
+        // nothing else: leftovers of a match kit or a restored shop test (slot panes, knife, ammo box) go
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (i != 0 && i != 4 && !p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, ItemStack.EMPTY);
         if (!isVote(p.getInventory().getItem(0))) {
             ItemStack v = new ItemStack(Items.PAPER);
             Kit.describe(v, "Vote and ready", ChatFormatting.GREEN, "Right click: ready, mode, map, team");

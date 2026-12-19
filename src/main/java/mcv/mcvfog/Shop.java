@@ -495,6 +495,16 @@ public final class Shop {
 
     // ---------------------------------------------------------------- items
 
+    /** The gun with the skin the player has equipped for it (look only), for icons. */
+    private static ItemStack skinned(ServerPlayer p, ItemStack gun) {
+        String skin = Skins.equipped(p, data(gun).getString("GunId"));
+        Skins.Skin k = skin == null ? null : Skins.get(skin);
+        if (k == null) return gun;
+        ItemStack copy = gun.copy();
+        copy.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, cd -> cd.update(t -> t.putString("GunDisplayId", k.display())));
+        return copy;
+    }
+
     private static CompoundTag data(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
@@ -790,7 +800,7 @@ public final class Shop {
             if (no != null) return no;
             // Not refundable but worth something: on the ground for a teammate.
             if (Loot.matchRunning()) Kit.ground(player, rest(player, old));
-            ItemStack stack = gunStack(g);
+            ItemStack stack = Skins.apply(player, gunStack(g));
             notePaid(player, stack, "GUN", price);
             if (price == 0) {
                 CompoundTag d = data(stack);
@@ -1471,10 +1481,15 @@ public final class Shop {
             else if (tab == HOME) put(BACK, icon(new ItemStack(Items.BARRIER), text("Close", ChatFormatting.RED), List.of()), player::closeContainer);
             else put(BACK, icon(new ItemStack(Items.ARROW), text("Back", ChatFormatting.RED), List.of()), () -> go(tab == DETAIL ? LOADOUTS : HOME));
             drawAgain();
+            if (!ban) put(47, icon(new ItemStack(Items.ENDER_CHEST), text("Skins", ChatFormatting.GOLD, ChatFormatting.BOLD), List.of(text("Your skins and cases", ChatFormatting.GRAY))), () -> {
+                click();
+                player.closeContainer(); // the client screen replaces the chest: close it on the server first
+                Cases.openSkins(player, "");
+            });
             List<JsonObject> cats = list(cat, "cats"), gear = list(cat, "gear");
             for (int i = 0; i < cats.size(); i++) {
                 List<JsonObject> guns = guns(str(cats.get(i), "id"));
-                putTab(i, str(cats.get(i), "id"), guns.isEmpty() ? new ItemStack(Items.BARRIER) : gunStack(guns.get(guns.size() / 2)),
+                putTab(i, str(cats.get(i), "id"), guns.isEmpty() ? new ItemStack(Items.BARRIER) : skinned(player, gunStack(guns.get(guns.size() / 2))),
                         str(cats.get(i), "name"), str(cats.get(i), "desc"));
             }
             for (Gear t : Gear.values()) putTab(t.slot, t.name().toLowerCase(Locale.ROOT), parse(player, gear.stream().filter(x -> in(x, t)).findFirst().orElseThrow().get("icon")), t.name, t.desc);
@@ -1566,8 +1581,13 @@ public final class Shop {
                     : text("Only one Special per half", ChatFormatting.GOLD));
             footer(lore, str(g, "id"), price, "Click to buy");
             List<Integer> own = owned(player, "GunId", str(g, "id"));
-            if (!own.isEmpty()) refundLine(lore, value(player, player.getInventory().getItem(own.getFirst())));
-            putItem(at, str(g, "id"), icon(gunStack(g), null, lore), () -> buyGun(g), own.isEmpty() ? null : () -> refund(player, own.subList(0, 1)));
+            if (!ban) lore.add(text("Right click: skins" + (own.isEmpty() ? "" : " (sell it in your inventory)"), ChatFormatting.YELLOW));
+            putItem(at, str(g, "id"), icon(skinned(player, gunStack(g)), null, lore), () -> buyGun(g), null);
+            if (!ban) rightActions[at] = () -> { // the shop list: skins of this gun. Selling stays a right click on the gun in the inventory
+                click();
+                player.closeContainer();
+                Cases.openSkins(player, str(g, "id"));
+            };
         }
 
         private void putGear(int at, JsonObject x) {
