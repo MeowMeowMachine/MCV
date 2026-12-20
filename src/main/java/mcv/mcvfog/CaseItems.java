@@ -18,7 +18,7 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = McvFog.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class CaseItems {
-    static final List<String> IDS = List.of("street", "frontline", "apex");
+    static final List<String> IDS = List.of("street", "frontline", "apex", "ironworks", "monarch");
     static final List<String> PARTS = List.of("", "_base", "_lid");
 
     @SubscribeEvent

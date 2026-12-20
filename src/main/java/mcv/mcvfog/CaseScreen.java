@@ -95,7 +95,7 @@ public final class CaseScreen extends Screen {
     @Override protected void init() {
         int cx = width / 2;
         if (state == State.PICK) {
-            int bw = 96, tabs = cases.size() + 1, total = tabs * (bw + 6) - 6;
+            int tabs = cases.size() + 1, bw = Math.max(56, Math.min(96, (width - 20) / tabs - 6)), total = tabs * (bw + 6) - 6; // 5 cases + Craft fit a small GUI
             for (int i = 0; i < cases.size(); i++) {
                 int idx = i;
                 Cases.CaseInfo c = cases.get(i);
@@ -107,12 +107,12 @@ public final class CaseScreen extends Screen {
             ct.active = !busy && !craft;
             addRenderableWidget(ct);
             if (craft) {
-                int idx = pickSkin == null ? 0 : CasesClient.rank(pickSkin.rarity());
-                Button cb = Button.builder(Component.literal(pickSkin == null ? "Pick a skin" : "Craft  -  " + Cases.COST[idx] + " " + NAMES[idx].replace("★ ", "") + " material"), x -> {
+                int idx = pickSkin == null ? 0 : CasesClient.rank(pickSkin.rarity()), need = pickSkin == null ? 0 : Cases.cost(idx, craftOf(pickSkin));
+                Button cb = Button.builder(Component.literal(pickSkin == null ? "Pick a skin" : "Craft  -  " + need + " " + NAMES[idx].replace("★ ", "") + " material"), x -> {
                     PacketDistributor.sendToServer(new Cases.Craft(pickSkin.id()));
                     msg = "";
                 }).bounds(cx - 90, height - 50, 180, 24).build();
-                cb.active = pickSkin != null && SkinsClient.owned().getOrDefault(pickSkin.id(), 0) == 0 && mats.get(idx) >= Cases.COST[idx];
+                cb.active = pickSkin != null && SkinsClient.owned().getOrDefault(pickSkin.id(), 0) == 0 && mats.get(idx) >= need;
                 addRenderableWidget(cb);
                 addRenderableWidget(Button.builder(Component.literal("Close"), x -> onClose()).bounds(cx - 40, height - 22, 80, 16).build());
                 return;
@@ -207,7 +207,7 @@ public final class CaseScreen extends Screen {
         items.sort(Comparator.comparingInt((Cases.SkinInfo s) -> CasesClient.rank(s.rarity())).thenComparingInt(s -> SkinScreen.cat(s.cat())).thenComparing(Cases.SkinInfo::name));
         int count = items.size() + 1, caseH = Math.max(60, Math.min(190, (int) (height * 0.3f)));
         int gridTop = 72, gridBottom = height - 56 - caseH - 4;
-        int cols = Math.max(1, Math.min(8, (width - 20) / 48)), rows = (count + cols - 1) / cols;
+        int cols = Math.max(1, Math.min(count > 18 ? 10 : 8, (width - 20) / (count > 18 ? 40 : 48))), rows = (count + cols - 1) / cols; // the wave-2 cases hold 28
         int cw = Math.max(26, Math.min(76, Math.min((width - 20) / cols - 4, (gridBottom - gridTop) / rows - 4)));
         int left = (width - Math.min(cols, count) * (cw + 4) + 4) / 2;
         g.drawCenteredString(font, c.name() + " contains", width / 2, 46, 0xFFFFFF);
@@ -281,8 +281,14 @@ public final class CaseScreen extends Screen {
         return hit;
     }
 
+    /** Craft factor of the case the skin comes from ("all" and unknown: 1). */
+    private double craftOf(Cases.SkinInfo s) {
+        return cases.stream().filter(c -> c.id().equals(s.caseId())).mapToDouble(Cases.CaseInfo::craft).findFirst().orElse(1.0);
+    }
+
     private void drawCraft(GuiGraphics g) {
-        g.drawCenteredString(font, "Craft any skin with material of its rarity", width / 2, 46, 0xFFFFFF);
+        String dear = cases.stream().filter(c -> c.craft() > 1.0).map(c -> c.name() + " x" + (c.craft() % 1 == 0 ? String.valueOf((int) c.craft()) : String.valueOf(c.craft()))).reduce((x, y) -> x + ", " + y).orElse("");
+        g.drawCenteredString(font, "Craft any skin with material of its rarity" + (dear.isEmpty() ? "" : "  (" + dear + ")"), width / 2, 46, 0xFFFFFF);
         int total = 0;
         List<String> parts = new ArrayList<>();
         for (int i = 0; i < NAMES.length; i++) {

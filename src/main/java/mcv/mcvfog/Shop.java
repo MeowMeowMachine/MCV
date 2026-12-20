@@ -550,6 +550,7 @@ public final class Shop {
         d.putInt("GunCurrentAmmoCount", num(g, "mag"));
         d.putBoolean("HasBulletInBarrel", true);
         d.putBoolean("AttachmentLock", true); // TaCZ: the refit screen does not open, attachments stay on the gun
+        Launchers.tag(d); // specials: shots of this round
         return taczStack("tacz:modern_kinetic_gun", d);
     }
 
@@ -1579,6 +1580,7 @@ public final class Shop {
             for (JsonElement s : g.getAsJsonArray("stats")) lore.add(text(s.getAsString(), ChatFormatting.AQUA));
             if (str(g, "cat").equals("heavy")) lore.add(specialUsed() ? text("Only one Special per half: already bought", ChatFormatting.RED)
                     : text("Only one Special per half", ChatFormatting.GOLD));
+            if (Launchers.perRoundText(str(g, "id")) != null) lore.add(text(Launchers.perRoundText(str(g, "id")), ChatFormatting.GOLD));
             footer(lore, str(g, "id"), price, "Click to buy");
             List<Integer> own = owned(player, "GunId", str(g, "id"));
             if (!ban) lore.add(text("Right click: skins" + (own.isEmpty() ? "" : " (sell it in your inventory)"), ChatFormatting.YELLOW));

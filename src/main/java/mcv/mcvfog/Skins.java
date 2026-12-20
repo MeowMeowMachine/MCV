@@ -47,7 +47,8 @@ public final class Skins {
         public Skin(String id, String gun, String caseId, String rarity, String name, String display) { this(id, gun, caseId, rarity, name, display, ""); }
     }
 
-    public record CaseDef(String id, String name, int price, Map<String, Double> odds, String legendary) {}
+    /** craft: factor on the crafting material of the skins of this case (premium case 1.5; missing in skins.json = 1). */
+    public record CaseDef(String id, String name, int price, Map<String, Double> odds, String legendary, double craft) {}
 
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
@@ -112,7 +113,8 @@ public final class Skins {
                     JsonObject c = e.getAsJsonObject();
                     Map<String, Double> odds = new LinkedHashMap<>();
                     c.getAsJsonObject("odds").entrySet().forEach(x -> odds.put(x.getKey(), x.getValue().getAsDouble()));
-                    cases.add(new CaseDef(c.get("id").getAsString(), c.get("name").getAsString(), c.get("price").getAsInt(), odds, c.get("legendary").getAsString()));
+                    cases.add(new CaseDef(c.get("id").getAsString(), c.get("name").getAsString(), c.get("price").getAsInt(), odds, c.get("legendary").getAsString(),
+                            c.has("craft") ? c.get("craft").getAsDouble() : 1.0));
                 }
                 for (var e : o.getAsJsonArray("skins")) {
                     JsonObject s = e.getAsJsonObject();
@@ -290,6 +292,9 @@ public final class Skins {
                     ctx.getSource().sendSuccess(() -> Component.literal(all().size() + " skins in the inventory, none equipped"), false);
                     return all().size();
                 }))
+                .then(Commands.literal("show").requires(s -> s.hasPermission(2)) // one skin alone: own it, equip it, gun in the hand
+                        .then(Commands.argument("id", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(all().stream().map(Skin::id), b))
+                                .executes(ctx -> show(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "id"), ctx.getSource()))))
                 .then(Commands.literal("give").requires(s -> s.hasPermission(2)).then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("id", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(all().stream().map(Skin::id), b))
                                 .executes(ctx -> {
@@ -300,6 +305,21 @@ public final class Skins {
                                     ctx.getSource().sendSuccess(() -> Component.literal(p.getScoreboardName() + " got " + id), true);
                                     return 1;
                                 }))))));
+    }
+
+    /** /mcv skins show <id>: the caller owns and equips the skin and gets the gun (knife skins: Kit swaps the knife). */
+    private static int show(ServerPlayer p, String id, net.minecraft.commands.CommandSourceStack src) {
+        Skin s = get(id);
+        if (s == null) { src.sendFailure(Component.literal("Unknown skin " + id)); return 0; }
+        owned(p).putIfAbsent(id, 1);
+        data(p.server, p.getUUID()).equipped.put(s.gun(), id);
+        changed(p);
+        if (!s.gun().equals(KNIFE_GUN)) {
+            ItemStack gun = Shop.gunStack(p.server, s.gun());
+            if (!gun.isEmpty()) { apply(p, gun); if (!p.getInventory().add(gun)) p.drop(gun, false); }
+        }
+        src.sendSuccess(() -> Component.literal(s.name() + " (" + s.gun() + ", " + s.rarity() + ", " + s.caseId() + ") equipped"), false);
+        return 1;
     }
 
     private Skins() {}

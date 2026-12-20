@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class Cases {
     static final int STRIP = 72, WIN = 62, DELAY = 210; // WIN: index of the winning card (client stops there). DELAY: ticks until the chat line = lid 0.8 s + strip 9 s + hold 0.7 s of CaseScreen
 
-    record CaseInfo(String id, String name, int price, String legendary, List<Double> odds) {} // odds in the order of CasesClient.RARITIES, percent
+    record CaseInfo(String id, String name, int price, String legendary, List<Double> odds, double craft) {} // odds in the order of CasesClient.RARITIES, percent; craft = material factor
     record SkinInfo(String id, String gun, String caseId, String rarity, String name, String display, String cat) {
         /** Gold and every knife skin: a ★ card until the result. */
         boolean hidden() { return rarity.equals("gold") || gun.equals(Skins.KNIFE_GUN); }
@@ -51,13 +51,13 @@ public final class Cases {
         static final StreamCodec<FriendlyByteBuf, Open> CODEC = StreamCodec.of(
                 (b, v) -> {
                     b.writeByte(v.mode).writeVarInt(v.gold);
-                    b.writeCollection(v.cases, (o, c) -> o.writeUtf(c.id, 64).writeUtf(c.name, 64).writeVarInt(c.price).writeUtf(c.legendary, 64).writeCollection(c.odds, (q, d) -> q.writeDouble(d)));
+                    b.writeCollection(v.cases, (o, c) -> { o.writeUtf(c.id, 64).writeUtf(c.name, 64).writeVarInt(c.price).writeUtf(c.legendary, 64).writeCollection(c.odds, (q, d) -> q.writeDouble(d)); o.writeDouble(c.craft); });
                     b.writeCollection(v.skins, (o, s) -> o.writeUtf(s.id, 64).writeUtf(s.gun, 64).writeUtf(s.caseId, 64).writeUtf(s.rarity, 16).writeUtf(s.name, 64).writeUtf(s.display, 64).writeUtf(s.cat, 16));
                     b.writeUtf(v.pre, 64);
                     writeStat(b, v.stat);
                 },
                 b -> new Open(b.readByte(), b.readVarInt(),
-                        b.readList(o -> new CaseInfo(o.readUtf(64), o.readUtf(64), o.readVarInt(), o.readUtf(64), o.readList(q -> q.readDouble()))),
+                        b.readList(o -> new CaseInfo(o.readUtf(64), o.readUtf(64), o.readVarInt(), o.readUtf(64), o.readList(q -> q.readDouble()), o.readDouble())),
                         b.readList(o -> new SkinInfo(o.readUtf(64), o.readUtf(64), o.readUtf(64), o.readUtf(16), o.readUtf(64), o.readUtf(64), o.readUtf(16))), b.readUtf(64), readStat(b)));
         @Override public Type<Open> type() { return TYPE; }
     }
@@ -145,7 +145,7 @@ public final class Cases {
     public static void openSkins(ServerPlayer p, String gun) { send(p, 1, "shop:" + (gun == null ? "" : gun)); } // only the shop calls this: the client shows a Back to the shop
 
     private static void send(ServerPlayer p, int mode, String pre) {
-        List<CaseInfo> cases = Skins.cases().stream().map(c -> new CaseInfo(c.id(), c.name(), c.price(), c.legendary() == null ? "" : c.legendary(), CasesClient.RARITIES.stream().map(r -> c.odds().getOrDefault(r, 0.0)).toList())).toList();
+        List<CaseInfo> cases = Skins.cases().stream().map(c -> new CaseInfo(c.id(), c.name(), c.price(), c.legendary() == null ? "" : c.legendary(), CasesClient.RARITIES.stream().map(r -> c.odds().getOrDefault(r, 0.0)).toList(), c.craft())).toList();
         List<SkinInfo> skins = Skins.all().stream().map(s -> new SkinInfo(s.id(), s.gun(), s.caseId(), s.rarity(), s.name(), s.display(), s.cat())).toList();
         PacketDistributor.sendToPlayer(p, new Open(mode, Gold.get(p), cases, skins, pre, stat(p)));
     }
@@ -171,6 +171,14 @@ public final class Cases {
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     static final List<String> TIERS = List.of("purple", "pink", "red", "gold"); // pity applies to these; blue is the rest
     static final int[] COST = {10, 8, 6, 4, 2}; // material per rarity in CasesClient.RARITIES order
+
+    /** Material to craft a skin of this rarity from a case with this craft factor (premium case: more). */
+    static int cost(int rarityIdx, double craft) { return (int) Math.ceil(COST[rarityIdx] * Math.max(1.0, craft) - 1e-9); }
+
+    /** Craft factor of a skin: the one of its case; "all" (the plain karambit) and unknown cases 1. */
+    static double craftOf(Skins.Skin s) {
+        return Skins.cases().stream().filter(c -> c.id().equals(s.caseId())).mapToDouble(Skins.CaseDef::craft).findFirst().orElse(1.0);
+    }
 
     private static final class Pd {
         Map<String, Double> pity = new java.util.TreeMap<>();
@@ -250,9 +258,9 @@ public final class Cases {
         int idx = s == null ? -1 : CasesClient.RARITIES.indexOf(s.rarity());
         if (s == null || idx < 0) msg = "Unknown skin";
         else if (Skins.owned(p).getOrDefault(skinId, 0) > 0) msg = "You own it already";
-        else if (d.mats.getOrDefault(s.rarity(), 0) < COST[idx]) msg = "Not enough " + s.rarity() + " material";
+        else if (d.mats.getOrDefault(s.rarity(), 0) < cost(idx, craftOf(s))) msg = "Not enough " + s.rarity() + " material";
         else {
-            d.mats.merge(s.rarity(), -COST[idx], Integer::sum);
+            d.mats.merge(s.rarity(), -cost(idx, craftOf(s)), Integer::sum);
             Skins.give(p, skinId);
             save();
             msg = "Crafted " + s.name();

@@ -44,11 +44,15 @@ public final class TuneCheck {
             JsonObject ra = live.getAsJsonObject("recoil"), rb = gen.getAsJsonObject("recoil");
             if (ra != null) for (String axis : new String[]{"pitch", "yaw"}) if (ra.has(axis)) {
                 JsonArray fa = ra.getAsJsonArray(axis), fb = rb.getAsJsonArray(axis), f0 = c.getAsJsonObject("base").getAsJsonObject("recoil").getAsJsonArray(axis);
-                for (int i = 0; i < fa.size(); i++) for (int j = 0; j < 2; j++) {
-                    double a = fa.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble();
-                    check(gun + " " + axis + " frame " + i + "." + j, a, fb.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble(), 0.0015);
-                    double want = f0.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble() * t.getOrDefault(axis + (j == 0 ? "_min" : "_max"), 1.0) * f * p[axis.equals("pitch") ? 0 : 1];
-                    check(gun + " " + axis + " frame " + i + "." + j + " = tuned", a, want, 0.0015);
+                for (int i = 0; i < fa.size(); i++) {
+                    double[] want = new double[2]; // both ends scaled, then ordered as TuneEdit.apply does
+                    for (int j = 0; j < 2; j++) want[j] = f0.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble() * t.getOrDefault(axis + (j == 0 ? "_min" : "_max"), 1.0) * f * p[axis.equals("pitch") ? 0 : 1];
+                    Arrays.sort(want);
+                    for (int j = 0; j < 2; j++) {
+                        double a = fa.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble();
+                        check(gun + " " + axis + " frame " + i + "." + j, a, fb.get(i).getAsJsonObject().getAsJsonArray("value").get(j).getAsDouble(), 0.0015);
+                        check(gun + " " + axis + " frame " + i + "." + j + " = tuned", a, want[j], 0.0015);
+                    }
                 }
             }
             for (TuneEdit.Knob k : TuneEdit.KNOBS) {

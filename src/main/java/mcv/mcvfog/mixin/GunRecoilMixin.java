@@ -10,8 +10,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = "com.tacz.guns.resource.pojo.data.gun.GunRecoil", remap = false)
 abstract class GunRecoilMixin {
-    @ModifyVariable(method = {"genPitchSplineFunction", "genYawSplineFunction"}, at = @At("HEAD"), argsOnly = true, require = 0, remap = false)
-    private float mcvfog$breath(float factor) {
-        return factor * Breath.recoil();
+    // times the recoil level the server sent for this player (RecoilLevel), vertical and horizontal apart
+    @ModifyVariable(method = "genPitchSplineFunction", at = @At("HEAD"), argsOnly = true, require = 0, remap = false)
+    private float mcvfog$pitch(float factor) {
+        return factor * Breath.recoil() * mcv.mcvfog.RecoilLevel.pitch();
+    }
+
+    @ModifyVariable(method = "genYawSplineFunction", at = @At("HEAD"), argsOnly = true, require = 0, remap = false)
+    private float mcvfog$yaw(float factor) {
+        return factor * Breath.recoil() * mcv.mcvfog.RecoilLevel.yaw();
     }
 }

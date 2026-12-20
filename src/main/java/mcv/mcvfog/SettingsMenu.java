@@ -353,6 +353,11 @@ final class SettingsMenu extends ChestMenu {
             case HOME -> {}
             case QUICK -> {
                 modes(18);
+                presetPick(23, true);
+                presetPick(35, false);
+                presetGlobal(36, "pitch", "Recoil up", "piston");
+                presetGlobal(43, "yaw", "Recoil sideways", "oak_trapdoor");
+                presetGlobal(44, "damage", "Damage", "iron_sword");
                 lobbyNext(24);
                 pause(25);
                 stop(26);
@@ -769,7 +774,7 @@ final class SettingsMenu extends ChestMenu {
             int slot = 18;
             for (ServerPlayer q : player.server.getPlayerList().getPlayers()) {
                 if (slot > 44) break; // ponytail: 27 heads, pages if a server ever gets bigger
-                put(slot++, head(q, "§a" + dollars(Loot.score("mcv.cash", q.getScoreboardName())), state(q), "", "§eClick: money, health, team, ultimate"), false, (r, s) -> {
+                put(slot++, head(q, "§a" + dollars(Loot.score("mcv.cash", q.getScoreboardName())), state(q), "", "§eClick: money, health, team, ultimate, recoil, damage"), false, (r, s) -> {
                     who = q.getUUID();
                     click();
                 });
@@ -796,6 +801,8 @@ final class SettingsMenu extends ChestMenu {
             run("function mcv:internal/admin/team {name:\"" + n + "\",team:\"" + to.toLowerCase(Locale.ROOT) + "\"}");
             changed("team of " + n, team, to, match ? "from the next spawn on the other side" : NOW);
         }, "From the next spawn on the other side");
+        presetOf(34, p, "recoil");
+        presetOf(35, p, "damage");
 
         String noPoints = !match ? noMatch() : !ffa ? "Only in Gun Game. Teams: see Admin Panel" : null;
         int points = Loot.score("mcv.score", n);
@@ -833,6 +840,59 @@ final class SettingsMenu extends ChestMenu {
             run("function mcv:internal/admin/cash {name:\"" + n + "\",op:\"" + op + "\",n:" + by + "}");
             changed("money of " + n, dollars(is), dollars(Loot.score("mcv.cash", n)), NOW);
         }, "Money of " + n);
+    }
+
+    // ---------------------------------------------------------------- presets (Tune, RecoilLevel)
+
+    /** Active preset (the game plays it, at once) or edited preset (the knobs here and /mcv tune change it). Kept in the world. */
+    private void presetPick(int slot, boolean active) {
+        int is = active ? Tune.active() : Tune.edit(), n = TuneEdit.PRESETS.length;
+        List<String> lore = new java.util.ArrayList<>();
+        for (int i = 1; i <= n; i++) lore.add((i == is ? "§a> " : "§7") + Tune.presetText(i));
+        lore.add(active ? "§7" + RecoilLevel.ORDER : "§7The knobs on the right and /mcv tune change it");
+        lore.add("§eClick: next, right click: back");
+        put(slot, icon(active ? "target" : "writable_book", (active ? "Active preset: " : "Editing preset: ") + is,
+                active ? ChatFormatting.GREEN : ChatFormatting.YELLOW, lore.toArray(String[]::new)), active, (right, s) -> {
+            int to = Math.floorMod(is - 1 + (right ? -1 : 1), n) + 1;
+            if (active) Tune.active(player.server, to); else Tune.edit(player.server, to);
+            changed(active ? "Active preset" : "Edited preset", "" + is, "" + to, active ? NOW : "for the knobs");
+        });
+    }
+
+    /** Lobby-wide factor of the edited preset: "pitch", "yaw" or "damage". */
+    private void presetGlobal(int slot, String what, String name, String item) {
+        int e = Tune.edit();
+        Tune.Preset p = Tune.preset(e);
+        double now = what.equals("pitch") ? p.pitch : what.equals("yaw") ? p.yaw : p.damage;
+        put(slot, icon(item, name + " x" + TuneEdit.show(now) + " (preset " + e + ")", now != 1 ? ChatFormatting.YELLOW : ChatFormatting.WHITE,
+                "§7All guns, for everybody who plays preset " + e, "§eLeft +0.05, right -0.05, shift: 0.25"), now != 1, (right, s) -> {
+            Tune.global(player.server, e, what, now + (right ? -1 : 1) * (s ? 0.25 : 0.05));
+            double to = what.equals("pitch") ? p.pitch : what.equals("yaw") ? p.yaw : p.damage;
+            changed(name + " of preset " + e, TuneEdit.show(now), TuneEdit.show(to), NOW);
+        });
+    }
+
+    /** Recoil or damage preset of one player, or the lobby default (0). */
+    private void presetOf(int slot, ServerPlayer p, String what) {
+        int is = RecoilLevel.own(p, what), n = TuneEdit.PRESETS.length + 1;
+        String name = p.getScoreboardName();
+        List<String> lore = new java.util.ArrayList<>();
+        lore.add((is == 0 ? "§a> " : "§7") + "Lobby default (preset " + Tune.active() + ")");
+        for (int i = 1; i < n; i++) {
+            Tune.Preset f = Tune.preset(i);
+            lore.add((i == is ? "§a> " : "§7") + "Preset " + i + " (" + TuneEdit.LEVELS[i - 1] + "): "
+                    + (what.equals("damage") ? "x" + TuneEdit.show(f.damage) : "x" + TuneEdit.show(f.pitch) + " / x" + TuneEdit.show(f.yaw)));
+        }
+        lore.add("§7Only the preset's factor for all guns;");
+        lore.add("§7each gun's own values come from the active preset");
+        lore.add("§eClick: next, right click: back");
+        String title = what.equals("damage") ? "Damage" : "Recoil";
+        put(slot, icon(what.equals("damage") ? "iron_sword" : "target", title + ": " + RecoilLevel.name(is), is == 0 ? ChatFormatting.YELLOW : ChatFormatting.GREEN,
+                lore.toArray(String[]::new)), is != 0, (right, s) -> {
+            int to = Math.floorMod(is + (right ? -1 : 1), n);
+            RecoilLevel.own(p, what, to);
+            changed(what + " of " + name, RecoilLevel.name(is), RecoilLevel.name(to), NOW);
+        });
     }
 
     private void act(int slot, String lock, String item, String name, String what, String n, String lore) {

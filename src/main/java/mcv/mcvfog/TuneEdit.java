@@ -60,6 +60,8 @@ final class TuneEdit {
      */
     static final double[][] PRESETS = {{0.5, 0}, {1, 1}, {1.25, 1.05}, {1.5, 1.10}, {1.75, 1.15}};
     static final int TIER = 2;
+    /** Names of the presets as recoil levels (RecoilLevel, MCV Settings), low to high. */
+    static final String[] LEVELS = {"Low", "Standard", "High", "Very high", "Extreme"};
 
     static boolean factor(String key) { return key.startsWith("pitch_") || key.startsWith("yaw_"); }
 
@@ -169,11 +171,32 @@ final class TuneEdit {
             if ((lo != 1 || hi != 1) && r.has(axis)) for (JsonElement frame : r.getAsJsonArray(axis)) {
                 JsonArray values = frame.getAsJsonObject().getAsJsonArray("value");
                 if (values.size() == 2) {
-                    values.set(0, new JsonPrimitive(round(values.get(0).getAsDouble() * lo, 3)));
-                    values.set(1, new JsonPrimitive(round(values.get(1).getAsDouble() * hi, 3)));
+                    // ordered: TaCZ refuses low > high, and a frame with equal ends ([7.2, 7.2]) or below zero ([-1.667, -1.667])
+                    // flips with any low factor other than the high one (tuned.py sorts the same)
+                    double a = round(values.get(0).getAsDouble() * lo, 3), b = round(values.get(1).getAsDouble() * hi, 3);
+                    values.set(0, new JsonPrimitive(Math.min(a, b)));
+                    values.set(1, new JsonPrimitive(Math.max(a, b)));
                 }
             }
         }
+    }
+
+    /**
+     * TaCZ refuses a gun whose recoil frame has the low end above the high end (CommonGunIndex.checkRecoil:
+     * "Recoil value's left must be less than right"). apply keeps the ends ordered; this is the guard before TaCZ sees
+     * a file. Returns what is wrong, null = TaCZ takes the file.
+     */
+    static String badRecoil(JsonObject d) {
+        JsonObject r = d.getAsJsonObject("recoil");
+        if (r != null) for (String axis : new String[]{"pitch", "yaw"}) if (r.has(axis)) {
+            JsonArray frames = r.getAsJsonArray(axis);
+            for (int i = 0; i < frames.size(); i++) {
+                JsonArray v = frames.get(i).getAsJsonObject().getAsJsonArray("value");
+                if (v.size() == 2 && v.get(0).getAsDouble() > v.get(1).getAsDouble())
+                    return (axis.equals("pitch") ? "Recoil up" : "Recoil sideways") + ": the low end would pass the high end (" + show(v.get(0).getAsDouble()) + " > " + show(v.get(1).getAsDouble()) + ")";
+            }
+        }
+        return null;
     }
 
     /** The first kick of the axis of a recoil key, "1.25 to 1.35", null = none. */

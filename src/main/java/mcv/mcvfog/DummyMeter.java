@@ -24,8 +24,13 @@ final class DummyMeter {
      * in 3). Heavy plates stop pellets better, so a strong shell does not kill everybody. Same numbers in tools/guns/overrides.py PELLET_ARMOR.
      */
     static final float[] PELLET_LIFE = {1, 1.53F, 2.07F, 3.0F, 5.0F};
-    /** Most that a body hit of a sniper below .50 does (and the .50 through Assault and Juggernaut vests). */
-    static final float MAX_BODY = 27;
+    /**
+     * What the armor is worth against sniper hits (user 2026-12-20: armor matters step by step; SVD Scout 1 head + 2 body, Patrol 1 head + 3 body,
+     * MRAD/AWP Assault 1 head + 2 body, Juggernaut 5 body, .50 Juggernaut 3 body or head + body). No TOUGH, no FREE. tools/guns/dps_table.SNIPER_LIFE
+     */
+    static final float[] SNIPER_LIFE = {1, 2.8F, 3.3F, 3.8F, 4.6F};
+    /** Budget snipers (tier 2, SSG69 and M700): their old hits, 3 body or 2 heads or head + body up to Assault, about 6 body against Juggernaut. */
+    static final float[] SNIPER_LIFE_BUDGET = {1, 1, 1, 1, 2.2F};
     /**
      * User 2026-12-18: the armor (0 free, 1 Scout, 2 Patrol, 3 Assault, 4 Juggernaut) from which a sniper of this tier no longer kills with
      * one hit. Tier 1 never does; 3 = Patrol, 5 = Assault, 6 = Juggernaut (the four shop armors in the order of the sniper tiers).
@@ -33,13 +38,11 @@ final class DummyMeter {
     static int sniperArmor(int tier) { return tier <= 1 ? 0 : tier <= 3 ? 2 : tier <= 5 ? 3 : 4; }
 
     /**
-     * Damage of one sniper hit, armor ignored except: the body cap (not the .50 below Assault), half through armor that is too strong for the
-     * cheap snipers (tier 1 from Assault on, tier 3 against Juggernaut), and never one kill through armor of the sniper's own tier or better.
+     * Damage of one sniper hit: divided by SNIPER_LIFE of the armor, and never one kill through armor of the sniper's own tier or better.
      * @param damage gun damage, times the head multiplier for a head hit; @param level armor 0-4 of the part that was hit
      */
-    static float sniper(float damage, boolean head, int tier, int level, float health) {
-        float d = head || tier >= 6 && level < 3 ? damage : Math.min(damage, MAX_BODY);
-        if (level >= (tier == 1 ? 3 : tier <= 3 ? 4 : 99)) d *= 0.5F;
+    static float sniper(float damage, int tier, int level, float health) {
+        float d = damage / (tier <= 2 ? SNIPER_LIFE_BUDGET : SNIPER_LIFE)[level];
         return level >= sniperArmor(tier) ? Math.min(d, Ballistics.SNIPER_CAP * health) : d;
     }
 
@@ -111,7 +114,7 @@ final class DummyMeter {
         int[] out = new int[LIFE.length];
         for (int i = 0; i < out.length; i++) {
             float d = damage / (LIFE[armor(i, ap)] * Ballistics.TOUGH);
-            if (sniperTier > 0) d = sniper(damage, head, sniperTier, i, HEALTH);
+            if (sniperTier > 0) d = sniper(damage, sniperTier, i, HEALTH);
             out[i] = (int) Math.ceil(HEALTH / d - 1e-4);
         }
         return out;
@@ -165,13 +168,12 @@ final class DummyMeter {
         m = new DummyMeter();
         m.hit("knife", 0, 1, 1, 7, false);
         check("no gun: no DPS", m.dps(), 0, 0);
-        // snipers (user 2026-12-18): tier 1 (SSG69 11.5, head x2.4) 3 bodies or body + head, never one hit; SVD head through Scout only, MRAD head
-        // through Patrol only, .50 body below Assault only
-        String[] kills = {Arrays.toString(hits(6.175F, false, 0, false)), Arrays.toString(hits(112.5F, false, 6, false)), Arrays.toString(hits(11.5F, false, 1, false)), Arrays.toString(hits(27.6F, true, 1, false)),
-                Arrays.toString(hits(6.175F, false, 0, true)), Arrays.toString(hits(11.5F, false, 1, true)), Arrays.toString(hits(52.5F, true, 3, false)),
-                Arrays.toString(hits(62.4F, true, 5, false)), Arrays.toString(hits(260F, true, 6, false)), Arrays.toString(hits(41.25F, true, 1, false))};
-        String[] want = {"[7, 10, 13, 16, 21]", "[1, 1, 1, 2, 2]", "[3, 3, 3, 6, 6]", "[2, 2, 2, 3, 3]", "[10, 7, 10, 13, 16]", "[3, 3, 3, 6, 6]", "[1, 1, 2, 2, 2]",
-                "[1, 1, 1, 2, 2]", "[1, 1, 1, 1, 2]", "[2, 2, 2, 2, 2]"};
+        // snipers (user 2026-12-20, SNIPER_LIFE): SVD 23.1 head x2.0, MRAD 28.8 head x2.6, .50 66 head x2.0, SSG69 12.65
+        String[] kills = {Arrays.toString(hits(6.175F, false, 0, false)), Arrays.toString(hits(23.1F, false, 3, false)), Arrays.toString(hits(46.2F, true, 3, false)),
+                Arrays.toString(hits(6.175F, false, 0, true)), Arrays.toString(hits(28.8F, false, 5, false)), Arrays.toString(hits(74.88F, true, 5, false)),
+                Arrays.toString(hits(66F, false, 6, false)), Arrays.toString(hits(132F, true, 6, false)), Arrays.toString(hits(12.65F, false, 2, false))};
+        String[] want = {"[7, 10, 13, 16, 21]", "[2, 4, 5, 5, 6]", "[1, 2, 3, 3, 3]", "[10, 7, 10, 13, 16]", "[2, 3, 4, 4, 5]", "[1, 2, 2, 2, 2]",
+                "[1, 2, 2, 2, 3]", "[1, 1, 1, 1, 2]", "[3, 3, 3, 3, 6]"};
         float[] ap = {LIFE[1], LIFE[0], LIFE[1], LIFE[2], LIFE[3]};
         for (int i = 0; i < LIFE.length; i++) {
             check("armor " + i + ", normal ammo", LIFE[armor(i, false)], LIFE[i], 0);

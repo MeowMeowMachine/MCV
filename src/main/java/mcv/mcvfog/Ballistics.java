@@ -109,10 +109,20 @@ final class Ballistics {
         for (int n = 0; n < 6; n++) { // ponytail: at most 6 thin blocks per tick
             BlockHitResult hit = level.clip(new ClipContext(at, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, b));
             if (hit.getType() != HitResult.Type.BLOCK || hit.getLocation().distanceToSqr(end) < 1.0E-3) return;
-            Vec3 p = hit.getLocation(); // barriers (invisible walls) get no hole
-            if (!level.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.BARRIER)) level.sendParticles(new BulletHoleOption(hit.getDirection(), hit.getBlockPos(), b.getAmmoId().toString(), b.getGunId().toString(), b.getGunDisplayId().toString()),
-                    p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            Vec3 out = new AABB(hit.getBlockPos()).clip(end, p).orElse(p); // where the ray leaves this block
+            Vec3 p = hit.getLocation();
+            var state = level.getBlockState(hit.getBlockPos());
+            // where the ray leaves this block: the far face of its own shape (panes, slabs), seen from the end of the path
+            BlockHitResult back = state.getCollisionShape(level, hit.getBlockPos()).clip(end, p, hit.getBlockPos());
+            Vec3 out = back != null ? back.getLocation() : new AABB(hit.getBlockPos()).clip(end, p).orElse(p);
+            if (!state.is(net.minecraft.world.level.block.Blocks.BARRIER)) { // barriers (invisible walls) get no hole
+                level.sendParticles(new BulletHoleOption(hit.getDirection(), hit.getBlockPos(), b.getAmmoId().toString(), b.getGunId().toString(), b.getGunDisplayId().toString()),
+                        p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                if (back != null && !back.isInside()) level.sendParticles(new BulletHoleOption(back.getDirection(), hit.getBlockPos(), b.getAmmoId().toString(), b.getGunId().toString(), b.getGunDisplayId().toString()),
+                        out.x, out.y, out.z, 1, 0, 0, 0, 0); // exit hole on the far side
+                var debris = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state); // the block's own break particles
+                level.sendParticles(debris, p.x, p.y, p.z, 3, 0.05, 0.05, 0.05, 0.05);
+                level.sendParticles(debris, out.x + dir.x * 0.1, out.y + dir.y * 0.1, out.z + dir.z * 0.1, 8, 0.08, 0.08, 0.08, 0.15);
+            }
             at = out.add(dir.scale(0.01));
             if (at.distanceToSqr(from) >= end.distanceToSqr(from)) return;
         }
@@ -196,7 +206,7 @@ final class Ballistics {
             float hp = !hollowPoint(bullet) ? 1 : level == 0 ? HP_FREE : HP_ARMORED; // respawn armor = no bought armor (or worn out)
             float dmg = gunDamage * hp;
             if (sniper > 0) { // armor of the hit part (vest or helmet, 0-4) against the tier of the sniper: DummyMeter.sniper
-                e.setDamageAmount(DummyMeter.sniper(dmg * (e.isHeadShot() ? head : 1), e.isHeadShot(), sniper, level, victim.getMaxHealth()));
+                e.setDamageAmount(DummyMeter.sniper(dmg * (e.isHeadShot() ? head : 1), sniper, level, victim.getMaxHealth()));
                 return;
             }
             Shot shot = SHOTS.get(bullet);
