@@ -43,6 +43,8 @@ final class PassEnding implements PassFilm.Script {
     static final double[] CAM_A1 = {262, 45, 186}, CAM_A2 = {266, 46.5, 188}, CAM_A3 = {286, 49, 186}, CAM_A4 = {289, 51, 188};
     // B
     static final int B_BLAST = 4, B_BREAK = 40, B_FALL = 46;
+    /** The deck falls over FALL_TICKS ticks; at most FALL_CAP real falling blocks (guests froze on ~1000), the rest is dust and lands as blocks LAND_DELAY ticks later. */
+    static final int FALL_TICKS = 30, FALL_CAP = 150, LAND_DELAY = 24;
     static final double[] CAM_B1 = {320, 39.5, 239}, CAM_B2 = {321.5, 40.2, 239.5}, LOOK_B1 = {302, 52, 230}, CAM_B3 = {324, 60, 198}, CAM_B4 = {327, 62, 197}, LOOK_B3 = {302, 42, 232};
     static final int[] PIER = {298, 307, 228, 233, 42, 61}, DECK = {297, 308, 213, 247, 55, 68}, KEEP_B = {295, 310, 210, 250, 33, 70};
     // TIME
@@ -119,6 +121,8 @@ final class PassEnding implements PassFilm.Script {
                 if (mlrs == null) mlrs = PassFilm.swap(v -> v.kind.id.startsWith("pass_mlrs"), Vehicle.Type.MLRS.id, ground(PassIntro.GROUND_MLRS), PassIntro.YAW_MLRS);
             }
             case B -> {
+                LAND.clear();
+                fallen = 0;
                 for (int x = KEEP_B[0]; x <= KEEP_B[1]; x++) for (int z = KEEP_B[2]; z <= KEEP_B[3]; z++) for (int y = KEEP_B[4]; y <= KEEP_B[5]; y++) keep(x, y, z);
             }
             case TIME -> {
@@ -235,7 +239,8 @@ final class PassEnding implements PassFilm.Script {
             case B_BREAK + 8 -> PassFilm.shot(CAM_B3, CAM_B4, LOOK_B3, 70, LENGTH_B - B_BREAK - 8, 1.2F, 0);
             default -> {}
         }
-        if (c >= B_FALL && c < B_FALL + 12) fall(c);
+        if (c >= B_FALL && c < B_FALL + FALL_TICKS) fall(c, true);
+        land(c);
         if (c >= B_FALL + 20 && c < LENGTH_B && c % 3 == 0)
             PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{302.5, 38, 230}).add(rng.nextGaussian() * 6, 0, rng.nextGaussian() * 10), 3, 2, 0.02);
         last = c;
@@ -252,21 +257,55 @@ final class PassEnding implements PassFilm.Script {
         }
     }
 
-    /** The deck folds: the middle first, then out to both piers. */
-    private static void fall(int c) {
-        {
-            double mid = 230, reach = (c - B_FALL + 1) * 1.6;
-            for (int x = DECK[0]; x <= DECK[1]; x++) for (int z = DECK[2]; z <= DECK[3]; z++) {
-                if (Math.abs(z - mid) > reach || Math.abs(z - mid) <= reach - 1.6) continue;
-                for (int y = DECK[4]; y <= DECK[5]; y++) {
-                    BlockPos p = BlockPos.containing(at(x, y, z));
-                    BlockState s = PassFilm.level.getBlockState(p);
-                    if (s.isAir() || s.is(Blocks.BARRIER)) continue;
-                    PassFilm.keepCell(p);
-                    FallingBlockEntity f = FallingBlockEntity.fall(PassFilm.level, p, s);
-                    f.dropItem = false;
-                }
+    /** The deck folds: the middle first, then out to both piers. Per tick at most ceil(cap left / ticks left) falling blocks. */
+    private static void fall(int c, boolean show) {
+        double mid = 230, step = 18.0 / FALL_TICKS, reach = (c - B_FALL + 1) * step;
+        List<BlockPos> ring = new ArrayList<>();
+        for (int x = DECK[0]; x <= DECK[1]; x++) for (int z = DECK[2]; z <= DECK[3]; z++) {
+            double d = Math.abs(z - mid);
+            if (d > reach || (c > B_FALL && d <= reach - step)) continue;
+            for (int y = DECK[4]; y <= DECK[5]; y++) {
+                BlockPos p = BlockPos.containing(at(x, y, z));
+                BlockState s = PassFilm.level.getBlockState(p);
+                if (!s.isAir() && !s.is(Blocks.BARRIER)) ring.add(p);
             }
+        }
+        int left = B_FALL + FALL_TICKS - c, quota = show ? Math.min(ring.size(), (FALL_CAP - fallen + left - 1) / left) : 0; // skipped: no entities, blocks only
+        for (int i = 0; i < ring.size(); i++) {
+            BlockPos p = ring.get(i);
+            BlockState s = PassFilm.level.getBlockState(p);
+            PassFilm.keepCell(p);
+            if (quota > 0 && i * quota / ring.size() != (i + 1) * quota / ring.size()) { // evenly spread over the ring
+                FallingBlockEntity f = FallingBlockEntity.fall(PassFilm.level, p, s);
+                f.dropItem = false;
+                fallen++;
+            } else {
+                PassFilm.set(p, Blocks.AIR.defaultBlockState());
+                if (show && i % 3 == 0) PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, s), Vec3.atCenterOf(p), 6, 0.6, 0.1);
+                LAND.add(new Landing(p, s, c + LAND_DELAY));
+            }
+        }
+    }
+
+    private record Landing(BlockPos from, BlockState state, int due) {}
+    private static final List<Landing> LAND = new ArrayList<>();
+    private static int fallen;
+
+    /** Deck cells without an entity land straight below, on what is there. c = Integer.MAX_VALUE: all now. */
+    private static void land(int c) {
+        for (var it = LAND.iterator(); it.hasNext(); ) {
+            Landing l = it.next();
+            if (l.due > c) continue;
+            it.remove();
+            BlockPos p = l.from.below();
+            int floor = BlockPos.containing(at(0, KEEP_B[4], 0)).getY();
+            while (p.getY() > floor && PassFilm.level.getBlockState(p).isAir()) p = p.below();
+            if (p.getY() <= floor) continue;
+            BlockPos top = p.above();
+            if (top.getY() >= l.from.getY()) continue;
+            PassFilm.set(top, l.state);
+            MINE.add(top.asLong());
+            if (c != Integer.MAX_VALUE && top.getX() % 2 == 0) PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, l.state), Vec3.atCenterOf(top), 4, 0.5, 0.05);
         }
     }
 
@@ -384,7 +423,8 @@ final class PassEnding implements PassFilm.Script {
         }
         if (kind == Kind.B) { // skipped or stopped early: the rest without picture and sound
             if (!broken) breakPier();
-            for (int c = Math.max(last + 1, B_FALL); c < B_FALL + 12; c++) fall(c);
+            for (int c = Math.max(last + 1, B_FALL); c < B_FALL + FALL_TICKS; c++) fall(c, false);
+            land(Integer.MAX_VALUE);
         }
         ts.clear();
         troops.clear();
@@ -405,6 +445,7 @@ final class PassEnding implements PassFilm.Script {
             wreckA = false;
             return;
         }
+        LAND.clear();
         if (!MINE.isEmpty()) {
             PassFilm.clearFalling(new AABB(KEEP_B[0], KEEP_B[4], KEEP_B[2], KEEP_B[1] + 1, KEEP_B[5] + 1, KEEP_B[3] + 1));
             PassFilm.undo(new ArrayList<>(MINE));
