@@ -42,6 +42,9 @@ final class PassIntro implements PassFilm.Script {
             INCOMING, IMPACT, SMOKE, LAST, STING1, STING2, STATUS};
     static final int HOMEWARD = 60;                                 // flight home in slow motion, as in the Duomo intro
     static final int MAIN = 5;                                      // doubles per side; more players watch without a double
+    /** Radio beat (text track): the commander on the field radio from LASER, then he marks with the laser. No voice, no radio sound in the pack. */
+    static final int RADIO = LASER, RADIO_END = LASER + 30;
+    private ItemStack held = ItemStack.EMPTY;
     private static final int STOP = 440, ROCK_HIT = ROCK + 14, ROCK_FALL = 30, GONE = STATUS - 1;
 
     // ---------------------------------------------------------------- places (local; the check script reads CAM_ and GROUND_ names)
@@ -313,7 +316,13 @@ final class PassIntro implements PassFilm.Script {
                 PassFilm.sound("pass_rumble", 0, false, 3);
                 rpg2.play("kneel_steady");
             }
-            case LASER -> { if (commander != null) commander.play("stand_aim").face(PassFilm.yaw(commander.position(), w(LOOK_S14))); }
+            case RADIO -> {
+                if (commander != null) {
+                    held = commander.getMainHandItem().copy();
+                    commander.hold(new ItemStack(UltimateItems.FIELD_RADIO.get())).play("salute").face(PassFilm.yaw(commander.position(), w(LOOK_S14)));
+                }
+            }
+            case RADIO_END -> { if (commander != null) commander.hold(held).play("stand_aim").face(PassFilm.yaw(commander.position(), w(LOOK_S14))); }
             case FLARE -> {
                 if (commander != null) {
                     Vec3 from = commander.getEyePosition();
@@ -407,7 +416,7 @@ final class PassIntro implements PassFilm.Script {
             PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{345, 44, 190}).add(rng.nextGaussian() * 8, 0, rng.nextGaussian() * 12), 2, 1.5, 0.02);
         }
         if (c >= HIT && c < STATUS && c % 3 == 0) PassFilm.fx(ParticleTypes.LARGE_SMOKE, tankAt().add(0, 2.5, 0), 2, 0.4, 0.02);
-        if (c >= LASER && c < IMPACT && c % 2 == 0 && commander != null) laser(c);
+        if (c >= RADIO_END && c < IMPACT && c % 2 == 0 && commander != null) laser(c);
     }
 
     private void sounds(int c) {

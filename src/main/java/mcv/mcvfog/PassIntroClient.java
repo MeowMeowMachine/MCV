@@ -30,15 +30,17 @@ public final class PassIntroClient {
 
     // ---------------------------------------------------------------- text track
 
-    /** Ticks of the film. Line: from, to (fade out after), CT text, T text (null: CT only). */
-    private record Line(int from, int to, String ct, String t) {}
-    private static final int RPG = PassIntro.RPG, OUT = PassIntro.STATUS, END = PassIntro.END, SPEED = 2, GONE = 10;
+    /** Ticks of the film. Line: from, to (fade out after), CT text, T text (null: that side sees nothing), sub: centred low like a subtitle. */
+    private record Line(int from, int to, String ct, String t, boolean sub) {}
+    private static final int RPG = PassIntro.RPG, RADIO = PassIntro.RADIO, OUT = PassIntro.STATUS, END = PassIntro.END, SPEED = 2, GONE = 10;
     private static final Line[] LINES = {
-            new Line(40, OUT, "LOCATION: ALPINE PASS", "LOCATION: ALPINE PASS"),
-            new Line(55, OUT, "MAP: PASS", "MAP: PASS"),
-            new Line(70, RPG, "OBJECTIVE: CROSS THE MOUNTAINS. LAUNCH THE MISSILE.", "OBJECTIVE: BLOCK THE PASS. CUT OFF THE CONVOY'S ESCAPE ROUTES."),
-            new Line(RPG, OUT, "OBJECTIVE: SURVIVE. KILL EVERY TERRORIST.", "OBJECTIVE: SEIZE THE MISSILE TRUCK."),
-            new Line(RPG + 15, END, "SUPPORT INCOMING", null)};
+            new Line(40, OUT, "LOCATION: ALPINE PASS", "LOCATION: ALPINE PASS", false),
+            new Line(55, OUT, "MAP: PASS", "MAP: PASS", false),
+            new Line(70, RPG, "OBJECTIVE: CROSS THE MOUNTAINS. LAUNCH THE MISSILE.", "OBJECTIVE: BLOCK THE ESCAPE ROUTE.", false),
+            new Line(RPG, OUT, "OBJECTIVE: PROTECT THE CARRIER AT ALL COSTS.", "OBJECTIVE: IMMOBILIZE THE MISSILE TRUCK BEFORE ENEMY REINFORCEMENTS ARRIVE.", false),
+            new Line(RADIO, RADIO + 70, "RADIO: \"SUPPORT ARRIVING. EXTRACTION EN ROUTE.\"", null, true),
+            new Line(RADIO + 10, PassIntro.IMPACT, "SUPPORT ARRIVING", null, false),
+            new Line(RADIO + 25, END, "EXTRACTION EN ROUTE", null, false)};
     private static final ResourceLocation ALT = ResourceLocation.withDefaultNamespace("alt");
     private static final RandomSource DICE = RandomSource.create();
     private static int base = -1, ticks, round, off = -1;   // off: ticks of the fade after the server said stop
@@ -106,14 +108,11 @@ public final class PassIntroClient {
             String text = side ? l.t : l.ct;
             if (text == null || c < l.from) continue;
             float alpha = l.to == RPG && c >= RPG ? 0 : Math.min(fadeAll, 1 - (c - l.to) / GONE); // the old objective goes at once, the new one decodes in its row
-            if (alpha <= 0) {
-                if (l.to != RPG) row++; // the old objective gives its row to the new one
-                continue;
-            }
+            if (alpha <= 0) continue; // a line that is gone gives its row to the next
             MutableComponent line = decode(text, letters(l, (int) c));
             if (l.to == END && letters(l, (int) c) >= text.length()) line.append(Component.literal("  " + countdown()).withStyle(ChatFormatting.YELLOW));
-            write(g, line, w * 0.05F, h * 0.12F + row * size * 14, size, alpha);
-            if (l.to != RPG) row++;
+            if (l.sub) write(g, line, (w - Minecraft.getInstance().font.width(line) * size) / 2, h * 0.78F, size, alpha);
+            else write(g, line, w * 0.05F, h * 0.12F + row++ * size * 14, size, alpha);
         }
     }
 
