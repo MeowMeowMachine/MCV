@@ -152,6 +152,10 @@ public final class Stage {
     /** Test: comes around a bend, stops in front of the player, six doubles (as many as a side has) get out and kneel in a half circle. */
     static void demo(ServerPlayer p, Vehicle.Type type) {
         clear();
+        if (type.projectile()) {
+            shoot(p, type);
+            return;
+        }
         float look = p.getYRot();
         Vec3 front = Vec3.directionFromRotation(0, look), right = Vec3.directionFromRotation(0, look + 90), me = p.position();
         List<Vec3> path = new ArrayList<>();
@@ -174,6 +178,27 @@ public final class Stage {
                 later(i * 14, () -> getOut(a, v, "exit", to, "kneel_aim"));
             }
         });
+    }
+
+    /** Test of a projectile: flies past 8 blocks in front, from 40 blocks left to 40 right in 3 s, on a flat arc (nose up, then down). */
+    private static void shoot(ServerPlayer p, Vehicle.Type type) {
+        float look = p.getYRot();
+        Vec3 mid = p.getEyePosition().add(Vec3.directionFromRotation(0, look).scale(8)), right = Vec3.directionFromRotation(0, look + 90);
+        int ticks = type == Vehicle.Type.FLARE ? 120 : 60;
+        java.util.function.IntFunction<Vec3> at = t -> {
+            double u = t / (double) ticks;
+            return type == Vehicle.Type.FLARE ? mid.add(right.scale(u * 6 - 3)).add(0, 14 * u - 6 * u * u, 0) : mid.add(right.scale(80 * u - 40)).add(0, 6 * u * (1 - u), 0);
+        };
+        Vehicle v = spawnVehicle(type, p.serverLevel(), at.apply(0), look + 90);
+        for (int t = 1; t <= ticks; t++) {
+            int now = t;
+            later(t, () -> {
+                Vec3 a = at.apply(now), d = at.apply(now + 1).subtract(a);
+                float yaw = Route.yaw(d);
+                v.put(a, Float.isNaN(yaw) ? v.getYRot() : yaw, (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+            });
+        }
+        later(ticks + 1, v::discard);
     }
 
     static void tick() {

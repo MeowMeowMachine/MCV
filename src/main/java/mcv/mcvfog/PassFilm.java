@@ -132,6 +132,7 @@ public final class PassFilm {
     /** One line in McvFog.registerPayloads. */
     static void register(PayloadRegistrar r) {
         registered = true;
+        SiteGlow.register(r); // bomb site outlines of every map
         r.playToClient(Status.TYPE, Status.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.status(p.ticks())));
         r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.main(), p.t())));
     }
@@ -314,6 +315,7 @@ public final class PassFilm {
         if (running != lastRunning) {
             PassEnding.reset(server); // a test before, or the match is over: everything back
             if (!on) unparkAll(server); // the intro of round 1 parks its own
+            if (preview) { undoAll(); preview = false; } // state pre was left on
         }
         if (here && !on && server.getTickCount() % 20 == 0 && parkedPass().isEmpty() && placed(server) && QUEUE.isEmpty()) PassIntro.playState(); // any mode, after a restart
         if (here && !on) {
@@ -321,6 +323,8 @@ public final class PassFilm {
             boolean defuse = game.getString("mode").equals("defuse"); // endings only in Bomb Defuse
             if (defuse && state == 4 && lastState == 3 && blown > 0) PassEnding.match(server, blown == 2 ? PassEnding.Kind.B : PassEnding.Kind.A);
             else if (defuse && state == 4 && lastState == 2 && lastTimer <= 20 && Loot.score("mcv.game", "#t_alive") > 0 && ctWon(server)) PassEnding.match(server, PassEnding.Kind.TIME);
+            else if (defuse && state == 4 && lastState == 2 && Loot.score("mcv.game", "#won") == 2 && Loot.score("mcv.game", "#ct_alive") == 0
+                    && Loot.score("mcv.game", "#t_alive") > 0) PassEnding.match(server, PassEnding.Kind.ELIM); // T killed every CT, no plant (round/win_t)
             if (state == 1 && round != resetRound) { // next round: bridge and MLRS are whole again
                 PassEnding.reset(server);
                 resetRound = round;
@@ -877,10 +881,14 @@ public final class PassFilm {
                                 .then(Commands.literal("t").executes(c -> text(c.getSource(), true))))
                         .then(Commands.literal("match").requires(s -> s.getEntity() == null) // internal: round/start (server source); hidden from players
                                 .executes(c -> PassIntro.match(c.getSource().getServer()) ? 1 : 0))
-                        .then(Commands.literal("clear").executes(c -> clearCommand(c.getSource()))))
+                        .then(Commands.literal("clear").executes(c -> clearCommand(c.getSource())))
+                        .then(Commands.literal("state").executes(c -> state(c.getSource(), !preview)) // no word: toggle. Before the film (no vehicles, viaduct whole) or after it (as played)
+                                .then(Commands.literal("pre").executes(c -> state(c.getSource(), true)))
+                                .then(Commands.literal("post").executes(c -> state(c.getSource(), false)))))
                 .then(ending("pass_end_a", PassEnding.Kind.A))
                 .then(ending("pass_end_b", PassEnding.Kind.B))
-                .then(ending("pass_end_time", PassEnding.Kind.TIME))));
+                .then(ending("pass_end_time", PassEnding.Kind.TIME))
+                .then(ending("pass_end_elim", PassEnding.Kind.ELIM))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> ending(String name, PassEnding.Kind kind) {
@@ -905,6 +913,29 @@ public final class PassFilm {
         PassEnding.reset(s.getServer());
         unparkAll(s.getServer());
         s.sendSuccess(() -> Component.literal("Map 2: vehicles and broken blocks are back to normal"), false);
+        return 1;
+    }
+
+    /** True while the map shows the state before the film (state pre); a match start puts the played state back. */
+    private static boolean preview;
+
+    private static int state(CommandSourceStack s, boolean pre) {
+        if (on || Loot.matchRunning() || !placed(s.getServer())) return refuse(s);
+        PassEnding.reset(s.getServer());
+        undoAll();
+        unparkAll(s.getServer());
+        while (!QUEUE.isEmpty()) blocks(s.getServer()); // back to the placed map first, so the cells below remember the right state
+        if (pre) {
+            var a = ambush();
+            for (List<long[]> cells : a.groups().values())
+                for (long[] c : cells) {
+                    BlockPos l = BlockPos.of(c[0]);
+                    later(BlockPos.containing(at(l.getX(), l.getY(), l.getZ())), a.palette().get((int) c[1]));
+                }
+        } else PassIntro.playState();
+        while (!QUEUE.isEmpty()) blocks(s.getServer()); // at once, not over the next ticks
+        preview = pre;
+        s.sendSuccess(() -> Component.literal(pre ? "Map 2: before the film (vehicles gone, ambush undone)" : "Map 2: after the film (as played)"), false);
         return 1;
     }
 

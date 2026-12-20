@@ -29,15 +29,23 @@ import static mcv.mcvfog.PassFilm.at;
  * Round endings of map 2 "Pass" (6-9 s, in the 200 ticks after the round is decided):
  * A: the bomb at the MLRS, its rockets cook off in a chain, the launcher flips; the burnt wreck stays (with a scorch mark and smoke) until the next round.
  * B: the bomb breaks the railway pier on B, the deck over B falls into the gorge; the pieces stay until the next round.
+ * ELIM: T win by killing every CT, no plant: a living T (the bomb carrier when he lives, else a random one) walks to the MLRS on A,
+ * kneels, plants the C4 beside its wheels, walks away; the camera holds on the beeping bomb, then the A ending runs from its blast on.
  * TIME: no plant, time is up (CT win): an AC-130 comes over the north ridge, banks into an orbit and fires its side guns at the living T,
  * paratroopers drop and close in round them, hands up. Nothing stays.
  * Blocks: every cell is remembered before it changes (PassFilm, with a file for a crash) and goes back at the next round, the end of the match,
  * the reset command and the next server start.
  */
 final class PassEnding implements PassFilm.Script {
-    enum Kind { A, B, TIME }
+    enum Kind { A, B, TIME, ELIM }
 
-    static final int LENGTH_A = 140, LENGTH_B = 140, LENGTH_TIME = 180;
+    static final int LENGTH_A = 140, LENGTH_B = 140, LENGTH_TIME = 180, LENGTH_ELIM = 180;
+    // ELIM: walk in, kneel, the bomb is down, stand up and away, close on the bomb, blast (= A_BLAST of the A ending; A runs on from there)
+    static final int E_KNEEL = 24, E_BOMB = 34, E_UP = 42, E_CLOSE = 46, E_BOOM = 70;
+    static final double[] GROUND_E0 = {279.5, 52, 171.5}, GROUND_E1 = {284.5, 52, 168.5}, GROUND_E2 = {273.5, 52, 173.5};
+    static final double[] CAM_E1 = {279.8, 53.8, 174.2}, CAM_E1B = {280.4, 53.7, 173.6}, CAM_E2 = {287.5, 52.9, 169.8}, CAM_E2B = {287.2, 52.8, 169.4};
+    /** The C4 on the ground at the MLRS wheels (local). */
+    private static final double[] BOMB_E = {284.6, 52, 167.45};
     // A
     static final int A_BLAST = 4, A_COOK = 14, A_FLIP = 76;
     static final double[] CAM_A1 = {270, 56, 180}, CAM_A2 = {274, 57.5, 182}, CAM_A3 = {296, 57, 172}, CAM_A4 = {299, 58.5, 173};
@@ -45,11 +53,13 @@ final class PassEnding implements PassFilm.Script {
     static final int B_BLAST = 4, B_BREAK = 40, B_FALL = 46;
     /** The deck falls over FALL_TICKS ticks; at most FALL_CAP real falling blocks (guests froze on ~1000), the rest is dust and lands as blocks LAND_DELAY ticks later. */
     static final int FALL_TICKS = 30, FALL_CAP = 150, LAND_DELAY = 24;
-    static final double[] CAM_B1 = {306, 38.5, 254}, CAM_B2 = {305, 39.2, 253}, LOOK_B1 = {285, 50, 248}, CAM_B3 = {308, 72, 224}, CAM_B4 = {311, 74, 222}, LOOK_B3 = {285, 40, 248};
-    /** Pier (x 283..287, z 246..250; foot under the gorge floor stays), deck and rail (x 283..287, z 233..262, slab y 55..57, rail 58); DECK_MID: the deck folds from here. */
-    static final int[] PIER = {283, 287, 246, 250, 31, 54}, DECK = {283, 287, 233, 262, 55, 60}, KEEP_B = {281, 289, 231, 264, 24, 62};
+    static final double[] CAM_B1 = {306, 38.5, 254}, CAM_B2 = {305, 39.2, 253}, LOOK_B1 = {285, 60, 248}, CAM_B3 = {318, 92, 226}, CAM_B4 = {321, 94, 224}, LOOK_B3 = {285, 50, 248};
+    /** Round 2 viaduct (pass_build.py railway, ANCHORS.md "Viaduct"): B pier x 283..287, z 246..250 up to the deck (foot under the gorge floor stays);
+     * the two spans on it between the B north pier (z ..231) and S1 (z 264..): arches, spandrels, deck y 79..81, rails and parapet 82, wire 83..86.
+     * DECK_MID: the deck folds from here. */
+    static final int[] PIER = {283, 287, 246, 250, 31, 78}, DECK = {281, 289, 232, 263, 64, 86}, KEEP_B = {280, 290, 230, 265, 24, 88};
     static final int DECK_MID = 248;
-    private static final double[] PIER_FOOT = {285.5, 33, 248.5}, PIER_MID = {285.5, 45, 248.5};
+    private static final double[] PIER_FOOT = {285.5, 33, 248.5}, PIER_MID = {285.5, 55, 248.5};
     // TIME
     static final int T_BANK = 40, T_GUNS = 52, T_GROUND = 80, T_DROP = 104, T_CHUTES = 120, T_LAND = 154, T_HANDS = 164;
     static final double[] CAM_T1 = {362, 49, 207}, CAM_T1B = {364, 49.4, 207}, CAM_T2 = {362, 112, 150}, CAM_T2B = {352, 114, 152};
@@ -83,6 +93,12 @@ final class PassEnding implements PassFilm.Script {
         if (!PassFilm.begin(server, e, null)) return;
         if (kind == Kind.TIME) for (ServerPlayer p : PassFilm.players(server))
             if (PassFilm.isT(p) && p.isAlive() && !p.isSpectator()) PassFilm.role(p, true, 0);
+        if (kind == Kind.ELIM) { // the planter: the bomb carrier among the living T, else a random living T
+            List<ServerPlayer> living = PassFilm.players(server).stream().filter(p -> PassFilm.isT(p) && p.isAlive() && !p.isSpectator()).toList();
+            ServerPlayer pick = living.stream().filter(p -> p.getInventory().hasAnyMatching(i -> i.is(McvFog.C4.get()))).findFirst()
+                    .orElse(living.isEmpty() ? null : living.get(e.rng.nextInt(living.size())));
+            if (pick != null) PassFilm.role(pick, true, 0);
+        }
     }
 
     static int test(CommandSourceStack s, Kind kind) {
@@ -96,7 +112,7 @@ final class PassEnding implements PassFilm.Script {
     }
 
     @Override public String name() { return "pass_end_" + kind.name().toLowerCase(); }
-    @Override public int length() { return kind == Kind.TIME ? LENGTH_TIME : kind == Kind.A ? LENGTH_A : LENGTH_B; }
+    @Override public int length() { return switch (kind) { case A -> LENGTH_A; case B -> LENGTH_B; case TIME -> LENGTH_TIME; case ELIM -> LENGTH_ELIM; }; }
     @Override public int load() { return 12; }                      // the post phase of the round is 200 ticks: wait + length + 1 <= 200
     @Override public boolean valid() { return Loot.score("mcv.game", "#state") >= 4 && Loot.score("mcv.game", "#round") == round; }
 
@@ -105,6 +121,7 @@ final class PassEnding implements PassFilm.Script {
         double[][][] pairs = switch (kind) {
             case A -> new double[][][]{{CAM_A1, PassIntro.GROUND_MLRS}, {CAM_A3, PassIntro.GROUND_MLRS}};
             case B -> new double[][][]{{CAM_B1, LOOK_B1}, {CAM_B3, LOOK_B3}};
+            case ELIM -> new double[][][]{{CAM_E1, PassIntro.GROUND_MLRS}, {CAM_E2, BOMB_E}, {CAM_A1, PassIntro.GROUND_MLRS}, {CAM_A3, PassIntro.GROUND_MLRS}};
             case TIME -> new double[][][]{{CAM_T1, ORBIT[0]}, {CAM_T2, {300, 60, 190}}, {CAM_T1, {375, 46, 200}}, {{330, 60, 215}, {375, 46, 200}}};
         };
         List<Vec3[]> v = new ArrayList<>();
@@ -121,7 +138,12 @@ final class PassEnding implements PassFilm.Script {
     @Override
     public void cast() {
         switch (kind) {
-            case A -> {
+            case A, ELIM -> {
+                if (kind == Kind.ELIM) {
+                    PassFilm.Role r = PassFilm.CAST.isEmpty() ? null : PassFilm.CAST.getFirst();
+                    planter = r != null ? PassFilm.twin(r.skin, ground(GROUND_E0), -150) : PassFilm.npc(38, "", ground(GROUND_E0), -150);
+                    planter.hold(new net.minecraft.world.item.ItemStack(McvFog.C4.get())).moveTo(ground(GROUND_E1), E_KNEEL).play("walk").then("kneel_steady");
+                }
                 mlrs = PassFilm.parked(Vehicle.Type.MLRS.id);
                 if (mlrs == null) mlrs = PassFilm.swap(v -> v.kind.id.startsWith("pass_mlrs"), Vehicle.Type.MLRS.id, ground(PassIntro.GROUND_MLRS), PassIntro.YAW_MLRS);
             }
@@ -165,7 +187,35 @@ final class PassEnding implements PassFilm.Script {
             case A -> a(c);
             case B -> b(c);
             case TIME -> time(c);
+            case ELIM -> elim(c);
         }
+    }
+
+    private Actor planter;
+    private net.minecraft.world.entity.Entity bomb;
+
+    /** ELIM: the plant, then the A ending from its blast on (its tick = c - E_BOOM + A_BLAST). */
+    private void elim(int c) {
+        Vec3 at = w(BOMB_E);
+        switch (c) {
+            case 0 -> PassFilm.shot(CAM_E1, CAM_E1B, PassIntro.GROUND_MLRS, 58, E_CLOSE, 0, 0);
+            case E_KNEEL -> planter.face(PassFilm.yaw(planter.position(), at)).play("kneel_steady");
+            case E_BOMB -> {
+                bomb = PassFilm.prop("item_display", "{" + Cinematic.C4 + "}", at, 0, 0);
+                planter.hold(net.minecraft.world.item.ItemStack.EMPTY);
+                PassFilm.sound("bomb_beep", at);
+            }
+            case E_UP -> planter.moveTo(ground(GROUND_E2), 30).play("walk").face(PassFilm.yaw(w(GROUND_E1), w(GROUND_E2)));
+            case E_CLOSE -> PassFilm.shot(CAM_E2, CAM_E2B, BOMB_E, 48, E_BOOM - E_CLOSE, 0, 0);
+            case E_BOOM -> {
+                if (bomb != null) bomb.discard();
+                if (planter != null) planter.discard();
+                PassFilm.shot(CAM_A1, CAM_A2, PassIntro.GROUND_MLRS, 64, A_FLIP - 6 - A_BLAST, 0.6F, 0);
+            }
+            default -> {}
+        }
+        if (c > E_BOMB && c < E_BOOM && (c - E_BOMB) % (c > E_BOOM - 14 ? 3 : 8) == 0) PassFilm.sound("bomb_beep", at);
+        if (c >= E_BOOM) a(c - E_BOOM + A_BLAST);
     }
 
     private void a(int c) {
@@ -196,7 +246,7 @@ final class PassEnding implements PassFilm.Script {
             int tube = 1 + (c - A_COOK) / 4 % 12;
             Vec3 mouth = mlrs != null && mlrs.kind == Vehicle.Type.MLRS ? mlrs.anchor("tube_" + tube) : at.add(0, 2.5, 0);
             Vec3 to = mouth.add(rng.nextGaussian() * 25, 8 + rng.nextDouble() * 30, rng.nextGaussian() * 25);
-            shells.add(new PassIntro.Shell(mouth, to, c, c + 10 + rng.nextInt(8), "firework_rocket", true).fast());
+            shells.add(new PassIntro.Shell(mouth, to, c, c + 10 + rng.nextInt(8)).model(Vehicle.Type.MLRS_ROCKET.id).fast());
             PassFilm.sound("pass_rpg", mouth);
             final Vec3 end = to;
             mcv.mcvfog.actor.Stage.later(12, () -> {
@@ -418,7 +468,7 @@ final class PassEnding implements PassFilm.Script {
     @Override
     public void done(boolean whole) {
         shells.clear();
-        if (kind == Kind.A && !wreckA) {
+        if ((kind == Kind.A || kind == Kind.ELIM) && !wreckA) {
             Vec3 at = mlrs != null ? mlrs.position() : ground(PassIntro.GROUND_MLRS);
             float yaw = mlrs != null ? mlrs.getYRot() : PassIntro.YAW_MLRS;
             scorch(at);

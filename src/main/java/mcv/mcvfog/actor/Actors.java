@@ -38,6 +38,7 @@ public final class Actors {
             () -> prop(EntityType.Builder.<Actor>of(Actor::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F)).build("actor"));
     static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TRUCK = vehicle(Vehicle.Type.TRUCK), VAN = vehicle(Vehicle.Type.VAN);
     static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TANK = vehicle(Vehicle.Type.TANK), TANK_WRECK = vehicle(Vehicle.Type.TANK_WRECK), MLRS = vehicle(Vehicle.Type.MLRS), MLRS_WRECK = vehicle(Vehicle.Type.MLRS_WRECK), CARGO = vehicle(Vehicle.Type.CARGO), CARGO_WRECK = vehicle(Vehicle.Type.CARGO_WRECK), JET = vehicle(Vehicle.Type.JET), AC130 = vehicle(Vehicle.Type.AC130), PARACHUTE = vehicle(Vehicle.Type.PARACHUTE);
+    static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> RPG_ROCKET = vehicle(Vehicle.Type.RPG_ROCKET), JET_MISSILE = vehicle(Vehicle.Type.JET_MISSILE), MLRS_ROCKET = vehicle(Vehicle.Type.MLRS_ROCKET), FLARE = vehicle(Vehicle.Type.FLARE);
 
     private static DeferredHolder<EntityType<?>, EntityType<Vehicle>> vehicle(Vehicle.Type kind) {
         return TYPES.register(kind.id, () -> prop(EntityType.Builder.<Vehicle>of((type, level) -> new Vehicle(type, level, kind), MobCategory.MISC).sized(3, 3)).build(kind.id));
@@ -69,7 +70,7 @@ public final class Actors {
         LiteralArgumentBuilder<CommandSourceStack> vehicle = op("vehicle"), demo = literal("demo"), park = literal("park");
         for (Vehicle.Type type : Vehicle.Type.values()) {
             String name = switch (type) { case TRUCK -> "truck"; case VAN -> "van"; default -> type.id; };
-            List<String> known = Stream.concat(Anim.BODY.stream(), type.doors.stream()).toList();
+            List<String> known = Stream.of(Anim.BODY, type.doors, List.of("burn", "unburn")).flatMap(List::stream).toList();
             vehicle.then(literal(name).then(argument("animation", StringArgumentType.word())
                     .suggests((c, b) -> SharedSuggestionProvider.suggest(known, b))
                     .executes(c -> vehicle(c.getSource(), type, known, StringArgumentType.getString(c, "animation")))));
@@ -120,7 +121,8 @@ public final class Actors {
         Vehicle v = Stage.vehicle(type);
         if (v == null || v.level() != p.level() || v.distanceToSqr(p) > 32 * 32)
             v = Stage.spawnVehicle(type, p.serverLevel(), inFront(p, 7), p.getYRot() + 60);
-        v.play(animation);
+        if (animation.endsWith("burn")) v.burn(animation.equals("burn"));
+        else v.play(animation);
         return 1;
     }
 

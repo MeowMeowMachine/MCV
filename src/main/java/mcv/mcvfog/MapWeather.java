@@ -44,7 +44,11 @@ public final class MapWeather {
         if (!enabled || !Loot.matchRunning()) return 0;
         try {
             JsonObject map = Maps.map(server, server.getCommandStorage().get(Maps.GAME).getString("map"));
-            return map != null && map.has("weather") ? store(server, map.getAsJsonObject("weather")) : 0;
+            if (map == null || !map.has("weather")) return 0;
+            JsonObject w = map.getAsJsonObject("weather");
+            // "clear_stays": clear weather of the settings (or drawn by random) stays clear; every other weather becomes the map's own
+            if (w.has("clear_stays") && w.get("clear_stays").getAsBoolean() && Loot.score("mcv.tmp", "#w") == 1) return 0;
+            return store(server, w);
         } catch (RuntimeException e) { // a broken node must not stop round/start
             com.mojang.logging.LogUtils.getLogger().error("mcvfog: bad \"weather\" in the map json, settings weather used", e);
             return 0;
@@ -97,6 +101,14 @@ public final class MapWeather {
         say(src, String.format("Weather of %s%s: %s, fog to %s blocks (density %s), gusts to %s. Off: /mcv weather mapoverride off",
                 key, w.size() == 0 ? " (defaults)" : "", SCENES.get(scene - 1), t.getString("fog"), t.getString("density"), t.getString("gust")));
         return 1;
+    }
+
+    /** Light snowfall while a film runs (on), then the round's weather again (off): in a match round/weather, else the settings. */
+    static void film(MinecraftServer server, boolean on) {
+        CommandSourceStack src = server.createCommandSourceStack();
+        if (on) run(src, "function mcv:weather/film_snow");
+        else if (Loot.matchRunning()) run(src, "execute as @a[limit=1] run function mcv:round/weather");
+        else run(src, "function mcv:weather/map/off");
     }
 
     private static void start(CommandSourceStack src, int scene) { run(src, "function mcv:weather/map/test {scene:" + scene + "}"); }

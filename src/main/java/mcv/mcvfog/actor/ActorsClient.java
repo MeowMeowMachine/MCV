@@ -9,6 +9,7 @@ import com.mojang.math.Axis;
 import mcv.mcvfog.Kit;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -50,7 +51,8 @@ final class ActorsClient {
             e.registerEntityRenderer(Actors.ACTOR.get(), ActorRenderer::new);
             e.registerEntityRenderer(Actors.TRUCK.get(), VehicleRenderer::new);
             e.registerEntityRenderer(Actors.VAN.get(), VehicleRenderer::new);
-            for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
+            for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE,
+                    Actors.RPG_ROCKET, Actors.JET_MISSILE, Actors.MLRS_ROCKET, Actors.FLARE)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
         });
     }
 
@@ -130,6 +132,10 @@ final class ActorsClient {
             shadowRadius = 0.5F;
             if (a.getVehicle() instanceof Vehicle v) {
                 shadowRadius = 0;
+                if (v.seatAnchor(a.seat()) == Vehicle.HIDDEN) { // inside a tank or jet: not seen
+                    pose.popPose();
+                    return;
+                }
                 // hang it on the drawn vehicle instead of its own place: no jitter between the two, and it rolls with the body
                 Vec3 off = v.getPosition(partial).subtract(a.getPosition(partial));
                 pose.translate(off.x, off.y, off.z);
@@ -244,7 +250,7 @@ final class ActorsClient {
         VehicleRenderer(EntityRendererProvider.Context c) {
             super(c, new VehicleModel());
             shadowRadius = 1.6F;
-            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+            addRenderLayer(new Glow(this));
             addRenderLayer(new Glass(this));
         }
 
@@ -255,11 +261,45 @@ final class ActorsClient {
         @Override
         protected void applyRotations(Vehicle v, PoseStack pose, float age, float yaw, float partial, float scale) {
             pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, v.yRotO, v.getYRot())));
+            pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, v.xRotO, v.getXRot()))); // nose down for a positive pitch
         }
+
+        @Override
+        public void render(Vehicle v, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            shadowRadius = v.kind.projectile() ? 0 : 1.6F;
+            super.render(v, yaw, partial, pose, buffers, light);
+        }
+
+        /**
+         * Light of the block the wheels stand in as well: the probe at the eye height (2.55 up) lies in the rock of a low corridor or under a roof
+         * edge and would be 0, then the whole vehicle is black.
+         */
+        @Override
+        protected int getBlockLightLevel(Vehicle v, BlockPos pos) { return Math.max(super.getBlockLightLevel(v, pos), super.getBlockLightLevel(v, v.blockPosition())); }
+
+        @Override
+        protected int getSkyLightLevel(Vehicle v, BlockPos pos) { return Math.max(super.getSkyLightLevel(v, pos), super.getSkyLightLevel(v, v.blockPosition())); }
 
         @Override
         public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, int colour) {
             if (bone.getName().startsWith("glass") == glass) super.renderCubesOfBone(pose, bone, buffer, light, overlay, colour);
+        }
+    }
+
+    /**
+     * Glowing parts, only for models with a _glowmask.png. Without one GeckoLib's layer binds an empty texture and paints the whole model
+     * black over the lit one (the black tank, MLRS, cargo truck, AC-130 and parachute).
+     */
+    private static final class Glow extends AutoGlowingGeoLayer<Vehicle> {
+        private static final Map<ResourceLocation, Boolean> HAS = new java.util.concurrent.ConcurrentHashMap<>();
+
+        Glow(VehicleRenderer r) { super(r); }
+
+        @Override
+        public void render(PoseStack pose, Vehicle v, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer buffer, float partial, int light, int overlay) {
+            ResourceLocation t = getTextureResource(v);
+            if (HAS.computeIfAbsent(t, k -> Minecraft.getInstance().getResourceManager().getResource(k.withPath(k.getPath().replace(".png", "_glowmask.png"))).isPresent()))
+                super.render(pose, v, model, type, buffers, buffer, partial, light, overlay);
         }
     }
 

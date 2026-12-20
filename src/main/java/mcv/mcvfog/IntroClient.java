@@ -422,6 +422,7 @@ public final class IntroClient {
             g.fillGradient(0, h / 2, w, h, 0, 0xA0000000);
             if (t < 15) g.fill(0, 0, w, h, (int) (255 * (1 - t / 15)) << 24);
             titles(g, w, h, clock + part);
+            card(g, part);
             return;
         }
         int bar = (int) (h * 0.09F * (home() ? 1 - ease(progress(part)) : 1));
@@ -430,6 +431,7 @@ public final class IntroClient {
             g.fill(0, h - bar, w, h, 0xFF000000);
         }
         if ((shot.flags() & Intro.FLASH) != 0 && t < 10) g.fill(0, 0, w, h, (int) (255 * (1 - t / 10)) << 24 | 0xFFFFFF);
+        card(g, part);
     }
 
     private static void titles(GuiGraphics g, int w, int h, float t) {
@@ -439,11 +441,11 @@ public final class IntroClient {
         float size = w / 430F;
         for (int i = 0; i < lines.size(); i++)
             if (clock >= Intro.TEXT + i * Intro.LINE) write(g, text(lines.get(i), decoded(i)), w * 0.05F, h * 0.09F + i * size * 14, size, false, 0xFFFFFF, 1);
-        if (clock < Intro.STATUS) return;
-        int n = status();
-        MutableComponent line = text(STATUS, Math.min(n, STATUS.length()));
-        if (n >= STATUS.length()) line.append(text(ACTIVE, n - STATUS.length()).withStyle(ChatFormatting.RED));
-        write(g, line, w / 2F, h * 0.62F, w / 190F, true, 0xFFFFFF, 1);
+    }
+
+    /** Mission status over the whole picture: ACTIVE lands on the cut from the flight to the street (with intro_thump), the fade shows the truck. */
+    private static void card(GuiGraphics g, float part) {
+        if (clock >= Intro.STATUS) StatusCard.draw(g, clock - Intro.STATUS + part, (int) ((Intro.DRIFT - Intro.STATUS) / 0.55F), 8, 20);
     }
 
     // ---------------------------------------------------------------- sound
@@ -457,7 +459,7 @@ public final class IntroClient {
             entry("intro_engine_redline", 1F), entry("intro_tyres", 0.9F), entry("intro_engine_drive", 0.8F), entry("intro_brake", 0.8F), entry("intro_doors", 0.8F),
             entry("intro_siren", 0.6F), entry("intro_engine_idle", 0.5F), entry("intro_land", 0.5F), entry("intro_steps", 0.35F),
             entry("intro_thump", 0.9F), entry("intro_knife", 0.9F), entry("intro_doors_truck", 0.8F), entry("intro_whoosh", 0.7F), entry("intro_paper", 0.5F), entry("intro_bag", 0.5F),
-            entry("intro_gear", 0.4F), entry("intro_wind", 0.35F), entry("intro_room", 0.3F), entry("intro_clock", 0.25F), entry("pass_music1", 0.5F), entry("pass_music2", 0.5F));
+            entry("intro_gear", 0.4F), entry("intro_wind", 0.35F), entry("intro_room", 0.3F), entry("intro_clock", 0.25F), entry("pass_music1", 1F), entry("pass_music2", 1F));
 
     /** No intro_engine_redline in sounds.json: drive. Others: null, silent. */
     private static String known(String name) {

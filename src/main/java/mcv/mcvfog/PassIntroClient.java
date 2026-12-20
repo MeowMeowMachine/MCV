@@ -21,14 +21,14 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 /**
  * Text track of the map 2 intro, top left like the Duomo intro (IntroClient.titles): place and map briefly, the objective per side, from the
  * radio call a countdown that flies into the top-bar timer at the handover (see number()).
- * And the line of the map 2 intro: "MISSION STATUS: ACTIVE" decodes letter by letter (PassFilm.Status), stays, then fades.
+ * And the full-screen card of the map 2 intro: "MISSION STATUS / ACTIVE" (StatusCard, started by PassFilm.Status).
  * Everything else of the film is drawn by IntroClient (camera, sound, slow motion, handover).
  */
 @EventBusSubscriber(modid = McvFog.MODID, value = Dist.CLIENT)
 public final class PassIntroClient {
     private static final String TEXT = "MISSION STATUS: ACTIVE";
     private static final String NOISE = "#%&*+=?0123456789ABCDEFGHKMNPRSTVXZ";
-    private static final int STAY = 70, FADE = 20;
+    private static final int STAY = 30, FADE = 20; // the card fades while the flight home runs: the transition into the own body
     private static int decode, age = -1;
 
     // ---------------------------------------------------------------- text track
@@ -216,23 +216,7 @@ public final class PassIntroClient {
     @SubscribeEvent
     public static void onGui(RenderGuiEvent.Post e) {
         drawTrack(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
-        if (age < 0) return;
-        Minecraft mc = Minecraft.getInstance();
-        GuiGraphics g = e.getGuiGraphics();
-        float t = age + e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        int shown = Mth.clamp((int) (TEXT.length() * t / decode), 0, TEXT.length());
-        StringBuilder s = new StringBuilder(TEXT.substring(0, shown));
-        for (int i = shown; i < TEXT.length(); i++) s.append(TEXT.charAt(i) == ' ' ? ' ' : NOISE.charAt((i * 7 + age * 3) % NOISE.length()));
-        float alpha = age > decode + STAY ? 1 - (age - decode - STAY) / (float) FADE : Mth.clamp(t / 6, 0, 1);
-        int a = Mth.clamp((int) (alpha * 255), 4, 255) << 24;
-        int w = g.guiWidth(), h = g.guiHeight();
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(w / 2F, h * 0.22F, 0);
-        pose.scale(1.6F, 1.6F, 1);
-        int done = shown == TEXT.length() ? 0xFFD24A : 0xE8E8E8;
-        g.drawCenteredString(mc.font, s.toString(), 0, 0, a | done);
-        pose.popPose();
+        if (age >= 0) StatusCard.draw(e.getGuiGraphics(), age + e.getPartialTick().getGameTimeDeltaPartialTick(false), decode, STAY, FADE);
     }
 
     private PassIntroClient() {}
