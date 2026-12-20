@@ -237,7 +237,7 @@ public final class UltimatePick {
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
             return;
         }
-        if (!Intro.match(server)) // the rest of round/start: the intro film, else the buy phase
+        if (!Intro.match(server) && !PassIntro.match(server)) // the rest of round/start: the intro film, else the buy phase
             server.getPlayerList().getPlayers().stream().filter(p -> p.getTags().contains("mcv.player")).findFirst().ifPresent(p -> McvFog.function(p, "intro/buy"));
     }
 

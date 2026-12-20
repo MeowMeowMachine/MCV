@@ -46,7 +46,11 @@ public final class Stage {
         return add(new Vehicle(type(type), level, type).put(at, yaw));
     }
 
-    private static EntityType<Vehicle> type(Vehicle.Type kind) { return (kind == Vehicle.Type.TRUCK ? Actors.TRUCK : Actors.VAN).get(); }
+    /** Entity type of this kind: mcvfog:<id>. Map 2 kinds included. */
+    @SuppressWarnings("unchecked")
+    private static EntityType<Vehicle> type(Vehicle.Type kind) {
+        return (EntityType<Vehicle>) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mcvfog", kind.id));
+    }
 
     private static <T extends Entity> T add(T e) {
         CAST.add(e);
@@ -69,6 +73,18 @@ public final class Stage {
     public static void unpark() {
         PARKED.forEach(Entity::discard);
         PARKED.clear();
+    }
+
+    /** The parked vehicles now (a parked one that came back with its chunk is a new object). Map 2 films. */
+    public static List<Vehicle> parked() { return List.copyOf(PARKED); }
+
+    /** Takes these parked vehicles away, the others stay. Map 2: its wrecks belong to the round, the Duomo vehicles to the match. */
+    public static void unpark(java.util.function.Predicate<Vehicle> which) {
+        PARKED.removeIf(v -> {
+            if (!which.test(v)) return false;
+            v.discard();
+            return true;
+        });
     }
 
     /** Takes all actors and vehicles away that are not parked and forgets all cues. Also done when the server stops. */

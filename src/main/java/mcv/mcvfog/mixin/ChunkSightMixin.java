@@ -2,6 +2,7 @@ package mcv.mcvfog.mixin;
 
 import mcv.mcvfog.Cinematic;
 import mcv.mcvfog.Intro;
+import mcv.mcvfog.PassFilm;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheRadiusPacket;
 import net.minecraft.server.level.ChunkMap;
@@ -28,13 +29,13 @@ public abstract class ChunkSightMixin {
     @Inject(method = "updateChunkTracking", at = @At("HEAD"), cancellable = true)
     private void mcvfog$sight(ServerPlayer player, CallbackInfo ci) {
         ChunkTrackingView old = player.getChunkTrackingView();
-        Intro.Sight intro = Intro.sight(player, level), film = intro != null ? intro : Cinematic.sight(player, level); // the bomb: from the plant on
+        Intro.Sight intro = Intro.sight(player, level), pass = intro != null ? null : PassFilm.sight(player, level), film = intro != null ? intro : pass != null ? pass : Cinematic.sight(player, level); // the bomb: from the plant on
         if (film == null && !(old instanceof Intro.Sight) || player.level() != level) return;
         ci.cancel();
         if (film == old) return;
         ChunkTrackingView now = film != null ? film : ChunkTrackingView.of(player.chunkPosition(), getPlayerViewDistance(player));
         ChunkPos center = film != null ? film.center() : player.chunkPosition();
-        if (film != null && !(old instanceof Intro.Sight)) { if (intro != null) Intro.room(player); else Cinematic.room(player); } // first: the client throws away what it has no room for
+        if (film != null && !(old instanceof Intro.Sight)) { if (intro != null) Intro.room(player); else if (pass != null) PassFilm.room(player); else Cinematic.room(player); } // first: the client throws away what it has no room for
         old.forEach(c -> { if (!now.contains(c)) dropChunk(player, c); });
         player.connection.send(new ClientboundSetChunkCacheCenterPacket(center.x, center.z));
         if (film == null) player.connection.send(new ClientboundSetChunkCacheRadiusPacket(serverViewDistance));

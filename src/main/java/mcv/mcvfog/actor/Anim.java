@@ -32,11 +32,12 @@ final class Anim {
     private static final Logger LOG = LogUtils.getLogger();
 
     /** Over and over. All others run once. */
-    static final Set<String> LOOPS = Set.of("idle", "walk", "run", "sit_bench", "kneel_aim", "stand_aim", "lean_table", "pack_bag", "drive", "idle_engine",
-            "look_around", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4");
+    static final Set<String> LOOPS = Set.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "drive", "idle_engine",
+            "look_around", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4",
+            "orbit_left", "fire_guns", "sway");   // map 2: AC-130 orbit and guns, parachute
 
     /** Actor, whole body. */
-    static final List<String> BASE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "stand_aim", "lean_table", "pack_bag", "point_at_map",
+    static final List<String> BASE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "point_at_map",
             "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute");
     /** Actor, small movements of the upper body and head on top of the base. */
     static final List<String> OVERLAY = List.of("look_around", "nod", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4");
@@ -45,8 +46,13 @@ final class Anim {
     /** The same with a pistol in the hand: name_pistol. idle_reach: the hand goes to the thigh. */
     static final List<String> PISTOL = List.of("idle", "walk", "run", "kneel_aim", "stand_aim", "hand_signal_forward", "wave", "halt_hand");
     /** Vehicle body. */
-    static final List<String> BODY = List.of("idle_engine", "drive", "drift", "drift_left", "brake_stop");
+    static final List<String> BODY = List.of("idle_engine", "drive", "drift", "drift_left", "brake_stop", "hit", "bank_left", "orbit_left", "deploy", "sway", "collapse");
     static final List<String> TRUCK_DOORS = List.of("doors_open", "doors_close");
+    static final List<String> TANK_PARTS = List.of("turret_turn_left", "turret_turn_right", "fire");   // map 2 "Pass" vehicles
+    static final List<String> MLRS_PARTS = List.of("launcher_raise", "fire_salvo");
+    static final List<String> JET_PARTS = List.of("missile_release");
+    static final List<String> NO_PARTS = List.of();
+    static final List<String> AC130_PARTS = List.of("ramp_open", "fire_guns");
     static final List<String> VAN_DOORS = List.of("side_door_open", "side_door_close", "back_doors_open", "back_doors_close");
 
     /** Ticks of every animation of a model, from the file in the jar: the server needs them as well. */

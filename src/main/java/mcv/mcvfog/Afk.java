@@ -128,7 +128,7 @@ public final class Afk {
         if (!test) {
             boolean plays = p.getTags().contains("mcv.player") && !p.isSpectator(), alive = p.getTags().contains("mcv.alive") && p.isAlive();
             if (p.server.isSingleplayerOwner(p.getGameProfile())
-                    || !stands(Loot.matchRunning(), game("#state"), plays, alive, Intro.on() || Cinematic.over(), company(p))) return false;
+                    || !stands(Loot.matchRunning(), game("#state"), plays, alive, (Intro.on() || PassFilm.on()) || Cinematic.over(), company(p))) return false;
             Admin.onLeave(new PlayerEvent.PlayerLoggedOutEvent(p)); // "lost the connection": later the body goes without a word
         }
         p.disconnect();
@@ -260,7 +260,7 @@ public final class Afk {
         ServerPlayer me = src.getPlayerOrException();
         MinecraftServer server = me.server;
         boolean match = Loot.matchRunning();
-        if (match && (game("#state") < 1 || game("#state") > 4 || Intro.on() || Cinematic.over())) {
+        if (match && (game("#state") < 1 || game("#state") > 4 || (Intro.on() || PassFilm.on()) || Cinematic.over())) {
             src.sendFailure(Component.literal("Not now"));
             return 0;
         }

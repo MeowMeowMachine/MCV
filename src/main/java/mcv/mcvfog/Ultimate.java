@@ -528,10 +528,10 @@ public final class Ultimate {
     private static String refuse(ServerPlayer p) {
         if (choice(p) != EE1D || test(p)) return refuseNow(p);
         if (uses(p) > 0) { // armed: the rest is as for the others, but it costs nothing any more
-            if (!live() || !alive(p) || Admin.paused() || Intro.on() || McvFog.frozen(p)) return game("#state") == 1 ? NAMES[EE1D - 1] + " is armed. Hold the key after the buy phase" : "Not now";
+            if (!live() || !alive(p) || Admin.paused() || Intro.on() || PassFilm.on() || McvFog.frozen(p)) return game("#state") == 1 ? NAMES[EE1D - 1] + " is armed. Hold the key after the buy phase" : "Not now";
             return scan != null ? "Already running" : null;
         }
-        if (!counts() || !alive(p) || Admin.paused() || Intro.on()) return refuseNow(p);
+        if (!counts() || !alive(p) || Admin.paused() || Intro.on() || PassFilm.on()) return refuseNow(p);
         if (!ready(p)) return NAMES[EE1D - 1] + ": " + points(p) + " / " + cost(EE1D) + " points";
         return game("#state") == 1 ? null : NAMES[EE1D - 1] + " can only be armed in the buy phase";
     }
@@ -545,7 +545,7 @@ public final class Ultimate {
             if (game("#bomb") != 1) return "No ultimates in this mode";
             if (!alive(p)) return "Not while you are dead";
             if (state == 1) return "Wait for the end of the buy phase";
-            if (!live() || Admin.paused() || Intro.on() || McvFog.frozen(p)) return "Not now";
+            if (!live() || Admin.paused() || Intro.on() || PassFilm.on() || McvFog.frozen(p)) return "Not now";
         }
         if (!ready(p)) return NAMES[choice(p) - 1] + ": " + points(p) + " / " + cost(choice(p)) + " points";
         if (test) return effect(p) == EE1D && scan != null ? "Already running" : null;

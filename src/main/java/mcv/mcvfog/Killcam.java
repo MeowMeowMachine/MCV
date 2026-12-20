@@ -361,7 +361,7 @@ public final class Killcam {
             e.setDimensionTransition(new DimensionTransition(p.serverLevel(), p.position(), Vec3.ZERO, p.getYRot(), p.getXRot(), DimensionTransition.DO_NOTHING));
     }
 
-    private static boolean film() { return Intro.on() || Cinematic.over() || Cinematic.testing(); }
+    private static boolean film() { return Intro.on() || PassFilm.on() || Cinematic.over() || Cinematic.testing(); }
 
     /** Lowest: a death that did not happen (AFK test, totem) is cancelled before. The payload of the kill feed is not needed, only what is in it. */
     @SubscribeEvent(priority = EventPriority.LOWEST)

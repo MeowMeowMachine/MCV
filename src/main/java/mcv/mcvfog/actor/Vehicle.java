@@ -32,7 +32,11 @@ import java.util.Map;
  */
 public final class Vehicle extends Entity implements GeoEntity {
     public enum Type {
-        TRUCK("swat_truck", Anim.TRUCK_DOORS), VAN("t_van", Anim.VAN_DOORS);
+        TRUCK("swat_truck", Anim.TRUCK_DOORS), VAN("t_van", Anim.VAN_DOORS),
+        TANK("pass_tank", Anim.TANK_PARTS), TANK_WRECK("pass_tank_wreck", Anim.NO_PARTS),
+        MLRS("pass_mlrs", Anim.MLRS_PARTS), MLRS_WRECK("pass_mlrs_wreck", Anim.NO_PARTS),
+        CARGO("pass_cargo_truck", Anim.NO_PARTS), CARGO_WRECK("pass_cargo_truck_wreck", Anim.NO_PARTS),
+        JET("pass_jet", Anim.JET_PARTS), AC130("pass_ac130", Anim.AC130_PARTS), PARACHUTE("pass_parachute", Anim.NO_PARTS);
 
         /** Entity id and name of the geo, texture and animation files. */
         public final String id;
@@ -110,8 +114,11 @@ public final class Vehicle extends Entity implements GeoEntity {
 
     /** Body: idle_engine, drive (loops), drift in a right bend, drift_left in a left one (then drive), brake_stop (then idle_engine). Doors run beside that and stay as they end. */
     public Vehicle play(String name) {
-        if (name.contains("door")) (name.startsWith("side") ? sideDoor : doors).play(name, "");
-        else body.play(name, Anim.LOOPS.contains(name) ? "" : name.endsWith("stop") ? "idle_engine" : "drive");
+        if (name.contains("door") || name.startsWith("turret") || name.startsWith("launcher") || name.startsWith("ramp")) (name.startsWith("side") ? sideDoor : doors).play(name, "");
+        else if (name.startsWith("fire") || name.startsWith("missile")) sideDoor.play(name, "");
+        else if (name.equals("bank_left")) body.play(name, "orbit_left");
+        else if (name.equals("collapse")) body.play(name, "");
+        else body.play(name, Anim.LOOPS.contains(name) ? "" : name.endsWith("stop") || name.equals("hit") ? "idle_engine" : "drive");
         return this;
     }
 
@@ -162,6 +169,7 @@ public final class Vehicle extends Entity implements GeoEntity {
         ejectPassengers();
         body.stop();
         if ((doors.now() + sideDoor.now()).contains("_open")) return;
+        if (kind != Type.TRUCK && kind != Type.VAN) return;
         doors.end(kind == Type.TRUCK ? "doors_open" : "back_doors_open");
         if (kind == Type.VAN) sideDoor.end("side_door_open");
     }
@@ -294,7 +302,7 @@ public final class Vehicle extends Entity implements GeoEntity {
 
     /** The model is longer than the box, and it slips and opens doors. */
     @Override
-    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(4, 1, 4); }
+    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(8, 3, 8); }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double d) { return d < 256 * 256; }

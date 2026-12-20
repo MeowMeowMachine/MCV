@@ -457,7 +457,7 @@ public final class IntroClient {
             entry("intro_engine_redline", 1F), entry("intro_tyres", 0.9F), entry("intro_engine_drive", 0.8F), entry("intro_brake", 0.8F), entry("intro_doors", 0.8F),
             entry("intro_siren", 0.6F), entry("intro_engine_idle", 0.5F), entry("intro_land", 0.5F), entry("intro_steps", 0.35F),
             entry("intro_thump", 0.9F), entry("intro_knife", 0.9F), entry("intro_doors_truck", 0.8F), entry("intro_whoosh", 0.7F), entry("intro_paper", 0.5F), entry("intro_bag", 0.5F),
-            entry("intro_gear", 0.4F), entry("intro_wind", 0.35F), entry("intro_room", 0.3F), entry("intro_clock", 0.25F));
+            entry("intro_gear", 0.4F), entry("intro_wind", 0.35F), entry("intro_room", 0.3F), entry("intro_clock", 0.25F), entry("pass_music1", 0.5F), entry("pass_music2", 0.5F));
 
     /** No intro_engine_redline in sounds.json: drive. Others: null, silent. */
     private static String known(String name) {

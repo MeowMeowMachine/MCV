@@ -426,5 +426,15 @@
       "minecraft:block/sculk_sensor/sculk_clicking2",
       "minecraft:block/sculk_sensor/sculk_clicking3"
     ]
-  }
+  },
+  "pass_music1": {"sounds": [{"name": "mcvfog:pass_music1", "stream": true}]},
+  "pass_music2": {"sounds": [{"name": "mcvfog:pass_music2", "stream": true}]},
+  "pass_rpg": {"sounds": [{"name": "minecraft:entity.firework_rocket.launch", "type": "event"}]},
+  "pass_metal_hit": {"sounds": [{"name": "zerocontact:armor/helmet_hit", "volume": 0.66}]},
+  "pass_blast": {"sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "volume": 0.85}]},
+  "pass_rumble": {"sounds": [{"name": "tempestfx:medium_rumble"}]},
+  "pass_gravel": {"sounds": [{"name": "minecraft:block.gravel.fall", "type": "event"}]},
+  "pass_bullet": {"sounds": [{"name": "zerocontact:bullets/bullet_1", "volume": 0.68}]},
+  "pass_pop": {"sounds": [{"name": "minecraft:entity.firework_rocket.blast", "type": "event"}]},
+  "pass_chute": {"sounds": [{"name": "minecraft:item.armor.equip_elytra", "type": "event"}]}
 }

@@ -37,6 +37,7 @@ public final class Actors {
     static final DeferredHolder<EntityType<?>, EntityType<Actor>> ACTOR = TYPES.register("actor",
             () -> prop(EntityType.Builder.<Actor>of(Actor::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F)).build("actor"));
     static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TRUCK = vehicle(Vehicle.Type.TRUCK), VAN = vehicle(Vehicle.Type.VAN);
+    static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TANK = vehicle(Vehicle.Type.TANK), TANK_WRECK = vehicle(Vehicle.Type.TANK_WRECK), MLRS = vehicle(Vehicle.Type.MLRS), MLRS_WRECK = vehicle(Vehicle.Type.MLRS_WRECK), CARGO = vehicle(Vehicle.Type.CARGO), CARGO_WRECK = vehicle(Vehicle.Type.CARGO_WRECK), JET = vehicle(Vehicle.Type.JET), AC130 = vehicle(Vehicle.Type.AC130), PARACHUTE = vehicle(Vehicle.Type.PARACHUTE);
 
     private static DeferredHolder<EntityType<?>, EntityType<Vehicle>> vehicle(Vehicle.Type kind) {
         return TYPES.register(kind.id, () -> prop(EntityType.Builder.<Vehicle>of((type, level) -> new Vehicle(type, level, kind), MobCategory.MISC).sized(3, 3)).build(kind.id));
@@ -67,7 +68,7 @@ public final class Actors {
     private static void commands(CommandDispatcher<CommandSourceStack> d) {
         LiteralArgumentBuilder<CommandSourceStack> vehicle = op("vehicle"), demo = literal("demo"), park = literal("park");
         for (Vehicle.Type type : Vehicle.Type.values()) {
-            String name = type == Vehicle.Type.TRUCK ? "truck" : "van";
+            String name = switch (type) { case TRUCK -> "truck"; case VAN -> "van"; default -> type.id; };
             List<String> known = Stream.concat(Anim.BODY.stream(), type.doors.stream()).toList();
             vehicle.then(literal(name).then(argument("animation", StringArgumentType.word())
                     .suggests((c, b) -> SharedSuggestionProvider.suggest(known, b))

@@ -50,6 +50,7 @@ final class ActorsClient {
             e.registerEntityRenderer(Actors.ACTOR.get(), ActorRenderer::new);
             e.registerEntityRenderer(Actors.TRUCK.get(), VehicleRenderer::new);
             e.registerEntityRenderer(Actors.VAN.get(), VehicleRenderer::new);
+            for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
         });
     }
 
@@ -221,7 +222,7 @@ final class ActorsClient {
         @Override
         public void setCustomAnimations(Vehicle v, long id, AnimationState<Vehicle> state) {
             float t = state.getPartialTick(), way = Mth.lerp(t, v.wayO, v.way), steer = -Mth.DEG_TO_RAD * Mth.lerp(t, v.steerO, v.steer);
-            for (String w : new String[]{"fl", "fr", "rl", "rr"}) {
+            for (String w : new String[]{"fl", "fr", "ml", "mr", "rl", "rr"}) {
                 getBone("wheel_" + w + "_spin").ifPresent(b -> b.setRotX(-way * 16 / b.getPivotY())); // pivot height = radius
                 if (w.startsWith("f")) getBone("wheel_" + w).ifPresent(b -> b.setRotY(steer));
             }

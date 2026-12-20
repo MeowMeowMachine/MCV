@@ -306,7 +306,7 @@ public final class Cinematic {
         return null;
     }
 
-    private static boolean busy(ServerPlayer p) { return Loot.matchRunning() || tester != null || Intro.on() || !p.isAlive(); }
+    private static boolean busy(ServerPlayer p) { return Loot.matchRunning() || tester != null || Intro.on() || PassFilm.on() || !p.isAlive(); }
 
     /** The ride with the bomb at the feet of this player, with the skip vote. Nobody is hurt, no match needed. False: a match or a test runs. */
     static boolean test(ServerPlayer p) { return test(p, p.position()); }
