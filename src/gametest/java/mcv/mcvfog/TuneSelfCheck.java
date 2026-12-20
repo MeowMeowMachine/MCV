@@ -33,6 +33,8 @@ public final class TuneSelfCheck {
         check("standard level is the pack", TuneEdit.PRESETS[TuneEdit.TIER - 1][0] == 1 && TuneEdit.PRESETS[TuneEdit.TIER - 1][1] == 1);
         for (int i = 1; i < TuneEdit.PRESETS.length; i++)
             check("level " + (i + 1) + " not below level " + i, TuneEdit.PRESETS[i][0] >= TuneEdit.PRESETS[i - 1][0] && TuneEdit.PRESETS[i][1] >= TuneEdit.PRESETS[i - 1][1]);
+        check("preset ladder: standard is the pack", TuneEdit.LADDER[TuneEdit.TIER - 1] == 1 && TuneEdit.LADDER.length == TuneEdit.LEVELS.length);
+        for (int i = 1; i < TuneEdit.LADDER.length; i++) check("preset " + (i + 1) + " recoil above preset " + i, TuneEdit.LADDER[i] > TuneEdit.LADDER[i - 1]);
         System.out.println("OK");
     }
 

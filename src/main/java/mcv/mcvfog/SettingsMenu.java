@@ -354,10 +354,6 @@ final class SettingsMenu extends ChestMenu {
             case QUICK -> {
                 modes(18);
                 presetPick(23, true);
-                presetPick(35, false);
-                presetGlobal(36, "pitch", "Recoil up", "piston");
-                presetGlobal(43, "yaw", "Recoil sideways", "oak_trapdoor");
-                presetGlobal(44, "damage", "Damage", "iron_sword");
                 lobbyNext(24);
                 pause(25);
                 stop(26);
@@ -849,26 +845,13 @@ final class SettingsMenu extends ChestMenu {
         int is = active ? Tune.active() : Tune.edit(), n = TuneEdit.PRESETS.length;
         List<String> lore = new java.util.ArrayList<>();
         for (int i = 1; i <= n; i++) lore.add((i == is ? "§a> " : "§7") + Tune.presetText(i));
-        lore.add(active ? "§7" + RecoilLevel.ORDER : "§7The knobs on the right and /mcv tune change it");
+        lore.add("§7Lobby plays it; /mcv tune edits the values");
         lore.add("§eClick: next, right click: back");
-        put(slot, icon(active ? "target" : "writable_book", (active ? "Active preset: " : "Editing preset: ") + is,
+        put(slot, icon(active ? "target" : "writable_book", (active ? "Recoil preset: " : "Editing preset: ") + is,
                 active ? ChatFormatting.GREEN : ChatFormatting.YELLOW, lore.toArray(String[]::new)), active, (right, s) -> {
             int to = Math.floorMod(is - 1 + (right ? -1 : 1), n) + 1;
             if (active) Tune.active(player.server, to); else Tune.edit(player.server, to);
             changed(active ? "Active preset" : "Edited preset", "" + is, "" + to, active ? NOW : "for the knobs");
-        });
-    }
-
-    /** Lobby-wide factor of the edited preset: "pitch", "yaw" or "damage". */
-    private void presetGlobal(int slot, String what, String name, String item) {
-        int e = Tune.edit();
-        Tune.Preset p = Tune.preset(e);
-        double now = what.equals("pitch") ? p.pitch : what.equals("yaw") ? p.yaw : p.damage;
-        put(slot, icon(item, name + " x" + TuneEdit.show(now) + " (preset " + e + ")", now != 1 ? ChatFormatting.YELLOW : ChatFormatting.WHITE,
-                "§7All guns, for everybody who plays preset " + e, "§eLeft +0.05, right -0.05, shift: 0.25"), now != 1, (right, s) -> {
-            Tune.global(player.server, e, what, now + (right ? -1 : 1) * (s ? 0.25 : 0.05));
-            double to = what.equals("pitch") ? p.pitch : what.equals("yaw") ? p.yaw : p.damage;
-            changed(name + " of preset " + e, TuneEdit.show(now), TuneEdit.show(to), NOW);
         });
     }
 
@@ -878,13 +861,7 @@ final class SettingsMenu extends ChestMenu {
         String name = p.getScoreboardName();
         List<String> lore = new java.util.ArrayList<>();
         lore.add((is == 0 ? "§a> " : "§7") + "Lobby default (preset " + Tune.active() + ")");
-        for (int i = 1; i < n; i++) {
-            Tune.Preset f = Tune.preset(i);
-            lore.add((i == is ? "§a> " : "§7") + "Preset " + i + " (" + TuneEdit.LEVELS[i - 1] + "): "
-                    + (what.equals("damage") ? "x" + TuneEdit.show(f.damage) : "x" + TuneEdit.show(f.pitch) + " / x" + TuneEdit.show(f.yaw)));
-        }
-        lore.add("§7Only the preset's factor for all guns;");
-        lore.add("§7each gun's own values come from the active preset");
+        for (int i = 1; i < n; i++) lore.add((i == is ? "§a> " : "§7") + Tune.presetText(i));
         lore.add("§eClick: next, right click: back");
         String title = what.equals("damage") ? "Damage" : "Recoil";
         put(slot, icon(what.equals("damage") ? "iron_sword" : "target", title + ": " + RecoilLevel.name(is), is == 0 ? ChatFormatting.YELLOW : ChatFormatting.GREEN,

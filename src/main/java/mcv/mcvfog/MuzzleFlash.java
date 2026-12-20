@@ -211,7 +211,13 @@ public final class MuzzleFlash {
         public static void onClientCommands(RegisterClientCommandsEvent e) {
             LiteralArgumentBuilder<CommandSourceStack> own = Commands.literal("own");
             TEST.forEach((name, damage) -> own.then(Commands.literal(name).executes(ctx -> ownTest(size(damage, TEST_TYPE.get(name), false)))));
-            e.getDispatcher().register(Commands.literal("mcv").then(Commands.literal("flash").then(Commands.literal("test").then(own.executes(ctx -> ownTest(size(7, "rifle", false)))))));
+            e.getDispatcher().register(Commands.literal("mcv").then(Commands.literal("flash").then(Commands.literal("test").then(own.executes(ctx -> ownTest(size(7, "rifle", false))))
+                    .then(Commands.literal("thermal").executes(ctx -> { // the rifle spray with the dummy behind it; look through a thermal scope
+                        var mc = Minecraft.getInstance();
+                        mc.player.displayClientMessage(Component.literal("Aim a thermal scope at the stand."), true);
+                        mc.player.connection.sendCommand("mcv flash test rifle");
+                        return 1;
+                    })))));
         }
 
         private static int ownTest(float size) {
@@ -264,8 +270,67 @@ public final class MuzzleFlash {
                 }
                 p.add(toCam);
                 disc(v, m, p, left, up, r * 0.8F, 1, 0.95F, 0.75F, 0.85F * fade); // never fully opaque: a player right behind shows through
+                if (Thermal.on()) HEAT.add(new float[]{p.x, p.y, p.z, r * 2.7F, fade});
             }
             buffers.endBatch(type);
+            heat(m, left, up);
+        }
+
+        /** Flashes for the thermal picture of this frame: x, y, z (camera space), radius, fade. */
+        private static final List<float[]> HEAT = new ArrayList<>();
+        private static java.lang.reflect.Field maskField;
+
+        /**
+         * Through a TaCZ thermal scope the lens shows heat = mix(cold, hot, mask.r) (scope_lens.fsh). The mask is TaCZ's own target
+         * with only the heat-source bodies in it (ScopeThermalRenderer.onWorldStage, AFTER_PARTICLES); the normal frame adds at most a
+         * dim 0.24 of brightness. So the flash adds itself to that mask here: white hot in the middle, soft edge, depth tested against
+         * the scene (walls still hide it), max blend so a body under it stays as hot as it was. Gone with the flash.
+         */
+        private static void heat(Matrix4f m, Vector3f left, Vector3f up) {
+            if (HEAT.isEmpty()) return;
+            try {
+                var main = Minecraft.getInstance().getMainRenderTarget();
+                if (!com.tacz.guns.client.renderer.scope.ScopeThermalRenderer.isReady(main.width, main.height)) return;
+                if (maskField == null) {
+                    maskField = com.tacz.guns.client.renderer.scope.ScopeThermalRenderer.class.getDeclaredField("target");
+                    maskField.setAccessible(true);
+                }
+                var mask = (com.mojang.blaze3d.pipeline.RenderTarget) maskField.get(null);
+                if (mask == null) return;
+                int bound = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER_BINDING);
+                mask.bindWrite(false);
+                com.tacz.guns.client.renderer.scope.ScopeThermalRenderer.attachSceneDepth(org.lwjgl.opengl.GL11.GL_TEXTURE, main.getDepthTextureId(), 0);
+                com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+                com.mojang.blaze3d.systems.RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+                com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+                com.mojang.blaze3d.systems.RenderSystem.disableCull();
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.blendEquation(org.lwjgl.opengl.GL14.GL_MAX);
+                com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+                var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                for (float[] h : HEAT) {
+                    Vector3f p = new Vector3f(h[0], h[1], h[2]);
+                    for (int i = 0; i < 12; i++) {
+                        double a0 = i * Math.PI / 6, a1 = (i + 1) * Math.PI / 6;
+                        b.addVertex(m, p.x, p.y, p.z).setColor(h[4], h[4], h[4], 1);
+                        b.addVertex(m, p.x, p.y, p.z).setColor(h[4], h[4], h[4], 1);
+                        edge(b, m, p, left, up, h[3] * (float) Math.cos(a1), h[3] * (float) Math.sin(a1)).setColor(0, 0, 0, 1);
+                        edge(b, m, p, left, up, h[3] * (float) Math.cos(a0), h[3] * (float) Math.sin(a0)).setColor(0, 0, 0, 1);
+                    }
+                }
+                var mesh = b.build();
+                if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+                com.mojang.blaze3d.systems.RenderSystem.blendEquation(org.lwjgl.opengl.GL14.GL_FUNC_ADD);
+                com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.enableCull();
+                com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+                com.tacz.guns.client.renderer.scope.ScopeThermalRenderer.attachSceneDepth(org.lwjgl.opengl.GL11.GL_TEXTURE, 0, 0);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            } finally {
+                HEAT.clear();
+            }
         }
 
         /** Bright centre, clear edge: 12 triangles as quads with a doubled centre. */

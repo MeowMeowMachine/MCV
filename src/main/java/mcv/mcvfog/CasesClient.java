@@ -189,8 +189,9 @@ public final class CasesClient {
     private static float[] bounds(ItemStack st, boolean orient) {
         return BOUNDS.computeIfAbsent(st, k -> {
             if (!orient) return new float[] {0, 0, 0.95f, 180f, 0}; // the case models: 14 x 10 x 8 of 16; turned so that the front (latches, emblem) faces the viewer and the lid opens toward him
+            if (knife(st)) return new float[] {0, 0, 1f, 0f, 0}; // knives are drawn in GUI context: LR Tactical's slot icon, a unit square around the origin
             CompoundTag d = st.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            String id = d.contains("MeleeWeaponId") ? Skins.KNIFE_GUN : d.getString("GunId");
+            String id = d.getString("GunId");
             float[] b = table().get(id);
             if (b == null) {
                 if (UNKNOWN.add(id)) LOG.warn("mcvfog skins: no model bounds for '{}', using a guess size", id);
@@ -277,9 +278,12 @@ public final class CasesClient {
         if (pitch != 0) pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.mulPose(Axis.YP.rotationDegrees(b[3] + yaw));
         pose.translate(-b[0], -b[1], -b[4]); // the middle of the bounds to the middle of the box
-        Lighting.setupFor3DItems();
+        // LR Tactical's melee renderer has no fitted FIXED frame (its geo origin is unknown, the knife fell outside the scissor box);
+        // in GUI context it draws the skin's slot icon centred like in the inventory, with no tuning needed.
+        boolean flat = knife(stack);
+        if (flat) Lighting.setupForFlatItems(); else Lighting.setupFor3DItems();
         var r = mc.getItemRenderer();
-        r.renderStatic(stack, ItemDisplayContext.FIXED, 0xF000F0, OverlayTexture.NO_OVERLAY, pose, buf, mc.level, 0);
+        r.renderStatic(stack, flat ? ItemDisplayContext.GUI : ItemDisplayContext.FIXED, 0xF000F0, OverlayTexture.NO_OVERLAY, pose, buf, mc.level, 0);
         if (lid != null) {
             pose.pushPose();
             pose.translate(0, -3 / 16f, 3.5f / 16f); // hinge: back edge, y 5, z 11.5 of the model (centre 8,8,8)
@@ -309,6 +313,10 @@ public final class CasesClient {
     static ItemStack caseStack(String caseId, String part) { return CASES.computeIfAbsent(caseId + part, k -> CaseItems.stack(caseId, part)); }
 
     static void icon(GuiGraphics g, ItemStack stack, int cx, int cy, float box) { render(g, stack, cx, cy, box, 0); }
+
+    private static boolean knife(ItemStack st) {
+        return st.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().contains("MeleeWeaponId");
+    }
 
     private CasesClient() {}
 }

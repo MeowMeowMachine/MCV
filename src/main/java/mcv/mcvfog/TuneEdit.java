@@ -62,6 +62,8 @@ final class TuneEdit {
     static final int TIER = 2;
     /** Names of the presets as recoil levels (RecoilLevel, MCV Settings), low to high. */
     static final String[] LEVELS = {"Low", "Standard", "High", "Very high", "Extreme"};
+    /** Recoil of each Tune preset on the pack recoil, both axes; preset TIER = the pack. Rises with the preset number. */
+    static final double[] LADDER = {0.6, 1, 1.3, 1.6, 2.0};
 
     static boolean factor(String key) { return key.startsWith("pitch_") || key.startsWith("yaw_"); }
 

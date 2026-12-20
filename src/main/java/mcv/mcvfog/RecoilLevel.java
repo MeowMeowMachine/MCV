@@ -34,7 +34,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = McvFog.MODID)
 public final class RecoilLevel {
     static final String OBJ = "mcv.recoil", DMG = "mcv.pdamage";
-    static final String ORDER = "Recoil and damage = gun value (active preset) x the player's preset factor (else the active preset's)";
+    static final String ORDER = "Own preset: recoil and damage of that preset, else the lobby's";
 
     /** Client: factors of the own player, set by the server. */
     private static volatile float pitch = 1, yaw = 1;
@@ -75,20 +75,24 @@ public final class RecoilLevel {
 
     static String text(ServerPlayer p) {
         int r = of(p, "recoil"), d = of(p, "damage");
-        Tune.Preset pr = Tune.preset(r), pd = Tune.preset(d);
-        return p.getScoreboardName() + ": recoil " + name(r) + (own(p, "recoil") > 0 ? "" : " (lobby)") + " x" + TuneEdit.show(pr.pitch) + " / x" + TuneEdit.show(pr.yaw)
-                + ", damage " + name(d) + (own(p, "damage") > 0 ? "" : " (lobby)") + " x" + TuneEdit.show(pd.damage);
+        return p.getScoreboardName() + ": recoil " + name(r) + (own(p, "recoil") > 0 ? "" : " (lobby)") + " x" + TuneEdit.show(ratio(r))
+                + ", damage " + name(d) + (own(p, "damage") > 0 ? "" : " (lobby)");
     }
 
+    /** Recoil of preset n against the preset the lobby plays (its guns' data already have the lobby's). */
+    private static double ratio(int n) { return TuneEdit.LADDER[n - 1] / TuneEdit.LADDER[Tune.active() - 1]; }
+
     static void send(ServerPlayer p) {
-        Tune.Preset f = Tune.preset(of(p, "recoil"));
-        PacketDistributor.sendToPlayer(p, new Level((float) f.pitch, (float) f.yaw));
+        float f = (float) ratio(of(p, "recoil"));
+        PacketDistributor.sendToPlayer(p, new Level(f, f));
     }
 
     static void sendAll(MinecraftServer server) { server.getPlayerList().getPlayers().forEach(RecoilLevel::send); }
 
-    /** Damage factor of the shooter (x1 for non-players and the standard preset). */
-    static float damage(Entity shooter) { return shooter instanceof ServerPlayer p ? (float) Tune.preset(of(p, "damage")).damage : 1; }
+    /** Damage of this gun in the shooter's damage preset against the lobby's (x1 for non-players and without an own preset). */
+    static float damage(Entity shooter, String gun) {
+        return shooter instanceof ServerPlayer p && own(p, "damage") > 0 ? (float) Tune.damageRatio(p.server, gun, own(p, "damage")) : 1;
+    }
 
     private static String obj(String what) { return what.equals("damage") ? DMG : OBJ; }
 
@@ -119,7 +123,7 @@ public final class RecoilLevel {
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (HitProcessEvent.Pre e) -> {
                 if (!(e.getBulletEntity() instanceof EntityKineticBullet b) || e.getHurtEntity() == null
                         || BuiltInRegistries.ENTITY_TYPE.getKey(e.getHurtEntity().getType()).equals(DUMMY)) return;
-                float f = damage(b.getOwner());
+                float f = damage(b.getOwner(), b.getGunId().toString());
                 if (f != 1) e.setDamageAmount(e.getFinalDamage() * f);
             });
         }

@@ -100,7 +100,6 @@ public final class Tune {
     static final class Preset {
         final Map<String, Map<String, Double>> tuned = new TreeMap<>();
         final Map<String, Double> factors = new TreeMap<>();
-        double pitch = 1, yaw = 1, damage = 1;
     }
 
     private static final Preset[] PRESETS = new Preset[TuneEdit.PRESETS.length];
@@ -128,8 +127,6 @@ public final class Tune {
     private static void defaults() {
         for (int i = 0; i < PRESETS.length; i++) {
             PRESETS[i] = new Preset();
-            PRESETS[i].pitch = TuneEdit.PRESETS[i][0];
-            PRESETS[i].yaw = TuneEdit.PRESETS[i][1];
         }
         active = edit = TuneEdit.TIER;
         point();
@@ -148,8 +145,7 @@ public final class Tune {
 
     static String presetText(int n) {
         Preset p = PRESETS[n - 1];
-        return "Preset " + n + " (" + TuneEdit.LEVELS[n - 1] + "): recoil x" + TuneEdit.show(p.pitch) + " / x" + TuneEdit.show(p.yaw)
-                + ", damage x" + TuneEdit.show(p.damage) + ", " + p.tuned.size() + " guns tuned";
+        return "Preset " + n + " (" + TuneEdit.LEVELS[n - 1] + "): recoil x" + TuneEdit.show(TuneEdit.LADDER[n - 1]) + ", " + p.tuned.size() + " guns tuned";
     }
 
     // ---------------------------------------------------------------- state
@@ -182,10 +178,7 @@ public final class Tune {
             LOG.error("mcvfog: cannot read {}", file, ex);
             return;
         }
-        Preset a = PRESETS[active - 1];
-        if (!a.factors.isEmpty()) Pack.guns().forEach(g -> snapshot(server, g));
-        a.tuned.keySet().forEach(g -> snapshot(server, g));
-        DIRTY.addAll(a.factors.isEmpty() ? a.tuned.keySet() : BASE.keySet());
+        dirtyActive(server);
         apply(server);
     }
 
@@ -217,10 +210,7 @@ public final class Tune {
         MinecraftServer server = e.getPlayerList().getServer();
         OLD.clear();
         BASE.clear();
-        Preset a = PRESETS[active - 1];
-        new ArrayList<>(a.tuned.keySet()).forEach(g -> snapshot(server, g));
-        if (!a.factors.isEmpty()) Pack.guns().forEach(g -> snapshot(server, g));
-        DIRTY.addAll(a.factors.isEmpty() ? a.tuned.keySet() : BASE.keySet());
+        dirtyActive(server);
         due = server.getTickCount() + 5; // after mcv:load has set the kill money again
     }
 
@@ -252,6 +242,13 @@ public final class Tune {
     static Double value(int preset, String gun, String key) {
         Double t = PRESETS[preset - 1].tuned.getOrDefault(gun, Map.of()).get(key);
         return t != null ? t : OLD.getOrDefault(gun, Map.of()).get(key);
+    }
+
+    /** Damage of a gun in preset n against the active preset (per-player damage preset); 1 if unknown. */
+    static double damageRatio(MinecraftServer server, String gun, int n) {
+        if (n == active || !snapshot(server, gun)) return 1;
+        Double a = value(active, gun, "damage"), b = value(n, gun, "damage");
+        return a == null || b == null || a <= 0 ? 1 : b / a;
     }
 
     /** Value in the game now (active preset). */
@@ -301,15 +298,23 @@ public final class Tune {
         if (OLD.containsKey(gun)) edited(server, gun);
     }
 
-    /** The lobby plays this preset from now on: its gun values, its recoil and damage for everybody without an own choice. */
+    /** Marks the guns the active preset changes against the pack: its tuned guns, all guns when its recoil is not the pack's. */
+    private static void dirtyActive(MinecraftServer server) {
+        Preset a = PRESETS[active - 1];
+        new ArrayList<>(a.tuned.keySet()).forEach(g -> snapshot(server, g));
+        boolean all = !a.factors.isEmpty() || TuneEdit.LADDER[active - 1] != 1;
+        if (all) Pack.guns().forEach(g -> snapshot(server, g));
+        DIRTY.addAll(all ? BASE.keySet() : a.tuned.keySet());
+    }
+
+    /** The lobby plays this preset from now on (MCV Settings, Quick, or /mcv tune preset active). */
     static void active(MinecraftServer server, int n) {
-        Preset from = PRESETS[active - 1], to = PRESETS[n - 1];
+        Set<String> was = new HashSet<>(PRESETS[active - 1].tuned.keySet());
+        boolean wasAll = !PRESETS[active - 1].factors.isEmpty() || TuneEdit.LADDER[active - 1] != 1;
         active = n;
-        if (!from.factors.isEmpty() || !to.factors.isEmpty()) Pack.guns().forEach(g -> snapshot(server, g));
-        to.tuned.keySet().forEach(g -> snapshot(server, g));
-        if (!from.factors.isEmpty() || !to.factors.isEmpty()) DIRTY.addAll(BASE.keySet());
-        DIRTY.addAll(from.tuned.keySet());
-        DIRTY.addAll(to.tuned.keySet());
+        dirtyActive(server);
+        was.forEach(g -> { if (snapshot(server, g)) DIRTY.add(g); });
+        if (wasAll) DIRTY.addAll(BASE.keySet());
         due = server.getTickCount() + 1; // apply() stores
         RecoilLevel.sendAll(server);
     }
@@ -319,19 +324,6 @@ public final class Tune {
         edit = n;
         point();
         store(server);
-    }
-
-    /** Lobby-wide factors of a preset: "pitch", "yaw" or "damage". */
-    static void global(MinecraftServer server, int n, String what, double v) {
-        Preset p = PRESETS[n - 1];
-        double x = TuneEdit.round(Math.clamp(v, 0, 10), 3);
-        switch (what) {
-            case "pitch" -> p.pitch = x;
-            case "yaw" -> p.yaw = x;
-            default -> p.damage = x;
-        }
-        store(server);
-        RecoilLevel.sendAll(server);
     }
 
     /** The data file with the values of the active preset. */
@@ -344,7 +336,7 @@ public final class Tune {
 
     private static JsonObject tunedFile(String gun, Map<String, Double> tune, Preset p) {
         JsonObject d = BASE.get(gun).deepCopy();
-        TuneEdit.apply(d, tune, factor(gun, p));
+        TuneEdit.apply(d, tune, factor(gun, p) * TuneEdit.LADDER[List.of(PRESETS).indexOf(p)]);
         return d;
     }
 
@@ -457,6 +449,24 @@ public final class Tune {
         return d == null || TuneEdit.get(d, "damage") == null ? -1 : bodyDps(d, mode, sniper(server, gun));
     }
 
+    /** Recoil of the gun in each preset (factors on the pack's key frames); red where a preset is below the one before. */
+    private static List<String> order(String gun) {
+        List<String> out = new ArrayList<>();
+        double[] last = null;
+        for (int n = 1; n <= PRESETS.length; n++) {
+            Preset p = PRESETS[n - 1];
+            Map<String, Double> t = p.tuned.getOrDefault(gun, Map.of());
+            double f = factor(gun, p) * TuneEdit.LADDER[n - 1];
+            double[] now = {t.getOrDefault("pitch_min", 1.0) * f, t.getOrDefault("pitch_max", 1.0) * f, t.getOrDefault("yaw_min", 1.0) * f, t.getOrDefault("yaw_max", 1.0) * f};
+            boolean low = false;
+            if (last != null) for (int i = 0; i < 4; i++) low |= Math.abs(now[i]) < Math.abs(last[i]) - 1e-9;
+            out.add((low ? "§c" : n == edit ? "§f" : "§7") + "Preset " + n + ": up x" + TuneEdit.show(now[0]) + "-" + TuneEdit.show(now[1])
+                    + ", side x" + TuneEdit.show(now[2]) + "-" + TuneEdit.show(now[3]) + (low ? " (lower than " + (n - 1) + ")" : ""));
+            last = now;
+        }
+        return out;
+    }
+
     private static List<String> summary(MinecraftServer server, String gun, String mode) {
         JsonObject now = tunedFile(gun, edit), was = BASE.get(gun);
         int sniper = sniper(server, gun);
@@ -469,8 +479,8 @@ public final class Tune {
         String a = dps(now, mode, sniper), b = dps(was, mode, sniper);
         out.add("§6" + a + (a.equals(b) ? "" : " §8(was " + b + ")"));
         if (factor(gun) != 1) out.add("§eRecoil x" + TuneEdit.show(factor(gun)) + " for all guns or the class");
-        out.add("§7Editing preset " + edit + (edit == active ? " (active)" : ", active: " + active));
-        out.add("§7" + RecoilLevel.ORDER);
+        out.addAll(order(gun));
+        out.add("§7Lobby plays preset " + active);
         return out;
     }
 
@@ -498,18 +508,7 @@ public final class Tune {
                         .then(Commands.argument("n", IntegerArgumentType.integer(1, TuneEdit.PRESETS.length)).executes(ctx -> {
                                     active(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "n"));
                                     return presets(ctx);
-                                })
-                                .then(Commands.literal("recoil").then(Commands.argument("vertical", DoubleArgumentType.doubleArg(0, 10))
-                                        .then(Commands.argument("horizontal", DoubleArgumentType.doubleArg(0, 10)).executes(ctx -> {
-                                            int n = IntegerArgumentType.getInteger(ctx, "n");
-                                            global(ctx.getSource().getServer(), n, "pitch", DoubleArgumentType.getDouble(ctx, "vertical"));
-                                            global(ctx.getSource().getServer(), n, "yaw", DoubleArgumentType.getDouble(ctx, "horizontal"));
-                                            return presets(ctx);
-                                        }))))
-                                .then(Commands.literal("damage").then(Commands.argument("factor", DoubleArgumentType.doubleArg(0, 10)).executes(ctx -> {
-                                    global(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "n"), "damage", DoubleArgumentType.getDouble(ctx, "factor"));
-                                    return presets(ctx);
-                                })))))
+                                })))
                 // per player: recoil and damage preset, 0 = lobby default
                 .then(Commands.literal("player").then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> say(ctx, Component.literal(RecoilLevel.text(EntityArgument.getPlayer(ctx, "target")))))
@@ -666,7 +665,7 @@ public final class Tune {
     // ---------------------------------------------------------------- menu
 
     private static final class Menu extends ChestMenu {
-        private static final int SIZE = 54, GUN = 4, MODE = 6, RESET_GUN = 53, SAVE = 49, SYNC = 45, ALL = 37, CLASS = 43, PRESET = 38;
+        private static final int SIZE = 54, GUN = 4, MODE = 6, RESET_GUN = 53, SAVE = 49, SYNC = 45, ALL = 37, CLASS = 43, PRESET = 40;
         private static final int[] SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
         private interface Click { void run(boolean right, boolean shift); }
@@ -739,11 +738,7 @@ public final class Tune {
                 });
             }
             int c = OLD.get(gun).get("class").intValue();
-            presetKnob(server, PRESET, true);
-            presetKnob(server, PRESET + 1, false);
-            globalKnob(server, PRESET + 2, "pitch", "Recoil up", "minecraft:piston");
-            globalKnob(server, PRESET + 3, "yaw", "Recoil sideways", "minecraft:oak_trapdoor");
-            globalKnob(server, PRESET + 4, "damage", "Damage", "minecraft:iron_sword");
+            presetKnob(server, PRESET);
             factorKnob(server, ALL, "all", "Recoil, all guns");
             if (c > 0) factorKnob(server, CLASS, CLASSES.get(c), "Recoil, all " + CLASSES.get(c) + " guns");
             String[] partner = partner(server, gun);
@@ -763,29 +758,13 @@ public final class Tune {
             put(SAVE, s, false, (right, shift) -> save(player.createCommandSourceStack()));
         }
 
-        /** Active preset (the game plays it) or edited preset (this menu changes it): click next, right click back. */
-        private void presetKnob(MinecraftServer server, int slot, boolean isActive) {
-            int is = isActive ? active : edit, n = PRESETS.length;
-            String[] lore = new String[n + 2];
-            for (int i = 1; i <= n; i++) lore[i - 1] = (i == is ? "§a> " : "§7") + presetText(i);
-            lore[n] = isActive ? "§7The game plays it now" : "§7This menu changes it; the game only if it is active";
-            lore[n + 1] = "§eClick: next, right click: back";
-            ItemStack b = Shop.iconStack(isActive ? "minecraft:target" : "minecraft:writable_book");
-            Kit.describe(b, (isActive ? "Active preset: " : "Editing preset: ") + is, isActive ? ChatFormatting.GREEN : ChatFormatting.YELLOW, lore);
-            put(slot, b, isActive, (right, shift) -> {
-                int to = Math.floorMod(is - 1 + (right ? -1 : 1), n) + 1;
-                if (isActive) active(server, to); else edit(server, to);
-            });
-        }
-
-        /** Lobby-wide factor of the edited preset, for every player who plays it. */
-        private void globalKnob(MinecraftServer server, int slot, String what, String name, String icon) {
-            Preset p = PRESETS[edit - 1];
-            double now = what.equals("pitch") ? p.pitch : what.equals("yaw") ? p.yaw : p.damage;
-            ItemStack s = Shop.iconStack(icon);
-            Kit.describe(s, name + " x" + TuneEdit.show(now) + " (preset " + edit + ")", now != 1 ? ChatFormatting.YELLOW : ChatFormatting.WHITE,
-                    "§7All guns, for everybody who plays preset " + edit, "§7Left +0.05, right -0.05, shift: 0.25");
-            put(slot, s, now != 1, (right, shift) -> global(server, edit, what, now + (right ? -1 : 1) * (shift ? 0.25 : 0.05)));
+        /** Which preset this page edits: click next, right click back. */
+        private void presetKnob(MinecraftServer server, int slot) {
+            int n = PRESETS.length;
+            ItemStack b = Shop.iconStack("minecraft:writable_book");
+            Kit.describe(b, "Preset " + edit + " (" + TuneEdit.LEVELS[edit - 1] + ")", ChatFormatting.YELLOW,
+                    "§7Lobby plays preset " + active, "§eClick: next, right click: back");
+            put(slot, b, edit == active, (right, shift) -> edit(server, Math.floorMod(edit - 1 + (right ? -1 : 1), n) + 1));
         }
 
         private void factorKnob(MinecraftServer server, int slot, String key, String name) {

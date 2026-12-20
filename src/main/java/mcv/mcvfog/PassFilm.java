@@ -122,10 +122,10 @@ public final class PassFilm {
         @Override public Type<Status> type() { return TYPE; }
     }
 
-    /** Text track of the intro (PassIntroClient): film clock (-1: off), round length in ticks, side. */
-    record Track(int clock, int round, boolean t) implements CustomPacketPayload {
+    /** Text track of the intro (PassIntroClient): film clock (-1: off), ticks of the main timer at the handover (the buy time), side. */
+    record Track(int clock, int main, boolean t) implements CustomPacketPayload {
         static final Type<Track> TYPE = new Type<>(McvFog.id("pass_track"));
-        static final StreamCodec<ByteBuf, Track> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Track::clock, ByteBufCodecs.VAR_INT, Track::round, ByteBufCodecs.BOOL, Track::t, Track::new);
+        static final StreamCodec<ByteBuf, Track> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Track::clock, ByteBufCodecs.VAR_INT, Track::main, ByteBufCodecs.BOOL, Track::t, Track::new);
         @Override public Type<Track> type() { return TYPE; }
     }
 
@@ -133,24 +133,24 @@ public final class PassFilm {
     static void register(PayloadRegistrar r) {
         registered = true;
         r.playToClient(Status.TYPE, Status.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.status(p.ticks())));
-        r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.round(), p.t())));
+        r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.main(), p.t())));
     }
 
     /** Clock of the text track to every viewer, with the side (role, else team). Sent now and then: the client counts on by itself. */
     static void track(int c) {
         if (!registered || level == null) return;
-        int round = roundTicks(level.getServer());
+        int main = buyTicks(level.getServer());
         for (ServerPlayer p : viewers()) {
             Role r = ROLES.get(p.getUUID());
-            PacketDistributor.sendToPlayer(p, new Track(c, round, r != null ? r.t : isT(p)));
+            PacketDistributor.sendToPlayer(p, new Track(c, main, r != null ? r.t : isT(p)));
         }
     }
 
-    /** Round length of the match settings: score #round_time (match/config), else storage mcv:game cfg.round, else 3:30. */
-    static int roundTicks(MinecraftServer server) {
-        int r = Loot.score("mcv.game", "#round_time", 0);
-        if (r <= 0) r = server.getCommandStorage().get(ResourceLocation.fromNamespaceAndPath("mcv", "game")).getCompound("cfg").getInt("round");
-        return r > 0 ? r : 4200;
+    /** The film hands over to the buy phase of round 1: its length from the match settings, score #buy (match/config), else storage mcv:game cfg.buy, else 1:30. */
+    static int buyTicks(MinecraftServer server) {
+        int r = Loot.score("mcv.game", "#buy", 0);
+        if (r <= 0) r = server.getCommandStorage().get(ResourceLocation.fromNamespaceAndPath("mcv", "game")).getCompound("cfg").getInt("buy");
+        return r > 0 ? r : 1800;
     }
 
     // ---------------------------------------------------------------- places
@@ -345,6 +345,7 @@ public final class PassFilm {
             finish(server);
             return;
         }
+        if (match && script instanceof PassIntro) Loot.setScore("mcv.game", "#timer", Loot.score("mcv.game", "#buy")); // the buy phase waits for the film, as in Intro
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             boolean in = tester != null ? p.getUUID().equals(tester.getUUID()) : Kills.sees(p);
             View v = IN.get(p.getUUID());
@@ -874,7 +875,8 @@ public final class PassFilm {
                         .then(Commands.literal("text") // only the text track over the normal view, any world
                                 .then(Commands.literal("ct").executes(c -> text(c.getSource(), false)))
                                 .then(Commands.literal("t").executes(c -> text(c.getSource(), true))))
-                        .then(Commands.literal("match").executes(c -> PassIntro.match(c.getSource().getServer()) ? 1 : 0))
+                        .then(Commands.literal("match").requires(s -> s.getEntity() == null) // internal: round/start (server source); hidden from players
+                                .executes(c -> PassIntro.match(c.getSource().getServer()) ? 1 : 0))
                         .then(Commands.literal("clear").executes(c -> clearCommand(c.getSource()))))
                 .then(ending("pass_end_a", PassEnding.Kind.A))
                 .then(ending("pass_end_b", PassEnding.Kind.B))
@@ -890,7 +892,7 @@ public final class PassFilm {
     private static int text(CommandSourceStack s, boolean t) {
         ServerPlayer p = s.getPlayer();
         if (p == null || on || !registered) return refuse(s);
-        PacketDistributor.sendToPlayer(p, new Track(0, roundTicks(s.getServer()), t));
+        PacketDistributor.sendToPlayer(p, new Track(0, buyTicks(s.getServer()), t));
         s.sendSuccess(() -> Component.literal("Pass intro text as " + (t ? "T" : "CT") + ", " + PassIntro.END / 20 + " s"), false);
         return 1;
     }
