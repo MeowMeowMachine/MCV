@@ -95,12 +95,12 @@ final class TuneEdit {
         JsonArray table = table(d);
         JsonObject inacc = d.getAsJsonObject("inaccuracy");
         return switch (key) {
-            case "damage" -> table.isEmpty() ? b.get("damage").getAsDouble() : table.get(0).getAsJsonObject().get("damage").getAsDouble();
+            case "damage" -> table.isEmpty() ? (b != null && b.has("damage") ? b.get("damage").getAsDouble() : null) : table.get(0).getAsJsonObject().get("damage").getAsDouble();
             case "head" -> extra(d).has("head_shot_multiplier") ? extra(d).get("head_shot_multiplier").getAsDouble() : 1.0;
-            case "rpm" -> d.get("rpm").getAsDouble();
+            case "rpm" -> d.has("rpm") ? d.get("rpm").getAsDouble() : null;
             case "spread_hip" -> inacc != null && inacc.has("stand") && inacc.get("stand").getAsDouble() > 0 ? inacc.get("stand").getAsDouble() : null;
             case "spread_ads" -> inacc != null && inacc.has("aim") ? inacc.get("aim").getAsDouble() : null;
-            case "mag" -> d.get("ammo_amount").getAsDouble();
+            case "mag" -> d.has("ammo_amount") ? d.get("ammo_amount").getAsDouble() : null;
             case "pellets" -> b.has("bullet_amount") ? b.get("bullet_amount").getAsDouble() : 1.0;
             case "falloff" -> table.size() < 2 ? null : table.get(table.size() - 1).getAsJsonObject().get("damage").getAsDouble() / get(d, "damage");
             case "bolt" -> boltParams(d) != null && boltParams(d).has("bolt_time") ? boltParams(d).get("bolt_time").getAsDouble() : null;

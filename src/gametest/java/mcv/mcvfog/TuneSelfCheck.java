@@ -19,6 +19,7 @@ public final class TuneSelfCheck {
         for (String a : args) {
             JsonObject base = JsonParser.parseString(Files.readString(Path.of(a))).getAsJsonObject();
             check(a + ": pack file is valid", TuneEdit.badRecoil(base) == null);
+            for (TuneEdit.Knob k : TuneEdit.KNOBS) if (TuneEdit.inFile(k.key())) TuneEdit.get(base, k.key()); // must not throw: the server reads every knob of every gun at start (minigun has no ammo_amount)
             check(a + ": standard preset (nothing tuned, x1) leaves the pack file as it is", tuned(base, Map.of()).equals(base));
             for (String key : new String[]{"pitch_min", "pitch_max", "yaw_min", "yaw_max"}) for (double v : new double[]{0, 0.95, 1.05, 1.5, 3}) {
                 String bad = TuneEdit.badRecoil(tuned(base, Map.of(key, v)));
