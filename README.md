@@ -18,5 +18,6 @@ Code: all rights reserved.
 Sounds are real recordings, only cut, faded and changed in volume:
 
 * Intro and ultimate sounds: see `src/main/resources/assets/mcvfog/sounds/CREDITS_intro.txt` (Wikimedia Commons, CC0 and CC BY).
+* Map 2 film sounds: see `src/main/resources/assets/mcvfog/sounds/CREDITS_pass.txt` (freesound.org, CC0).
 * `money`, `buy`, `bomb_beep`, `defuse_beep`, `bomb_planted`, `inhale`, `exhale`, `out_of_breath`, `round_lost`, `round_start`, `defuse_cut`, `plant_key1-4`: bigsoundbank.com (Joseph Sardin and others), CC0.
 * `round_won`, `match_won`: "Short Theme [Rock/Metal]" by nene, CC0, opengameart.org.

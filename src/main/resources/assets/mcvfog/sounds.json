@@ -436,5 +436,12 @@
   "pass_gravel": {"sounds": [{"name": "minecraft:block.gravel.fall", "type": "event"}]},
   "pass_bullet": {"sounds": [{"name": "zerocontact:bullets/bullet_1", "volume": 0.68}]},
   "pass_pop": {"sounds": [{"name": "minecraft:entity.firework_rocket.blast", "type": "event"}]},
-  "pass_chute": {"sounds": [{"name": "minecraft:item.armor.equip_elytra", "type": "event"}]}
+  "pass_chute": {"sounds": [{"name": "minecraft:item.armor.equip_elytra", "type": "event"}]},
+  "pass_tracks": {"sounds": [{"name": "mcvfog:pass_tracks"}]},
+  "pass_gunfire": {"sounds": [{"name": "mcvfog:pass_gunfire"}]},
+  "pass_sniper": {"sounds": [{"name": "mcvfog:pass_sniper"}]},
+  "pass_jet": {"sounds": [{"name": "mcvfog:pass_jet"}]},
+  "pass_missile": {"sounds": [{"name": "mcvfog:pass_missile"}]},
+  "pass_ac130_engine": {"sounds": [{"name": "mcvfog:pass_ac130_engine"}]},
+  "pass_ac130_guns": {"sounds": [{"name": "mcvfog:pass_ac130_guns"}]}
 }

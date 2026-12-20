@@ -1,0 +1,12 @@
+Map 2 "Pass" film sounds. Real recordings from freesound.org, all Creative Commons 0 (licence read on each page, 2026-12-21).
+Taken from the HQ previews, cut, faded and made mono; nothing generated or mixed.
+
+pass_tracks.ogg        "tracks moving" by christerljung              https://freesound.org/people/christerljung/sounds/849062/
+pass_gunfire.ogg       "S20-23 distant sound of a Bren machine gun" by craigsmith  https://freesound.org/people/craigsmith/sounds/675591/  (6 s from 10.2 s)
+pass_sniper.ogg        "Sniper Shot in Field 2 (M2010 ESR)" by qubodup   https://freesound.org/people/qubodup/sounds/855607/
+pass_jet.ogg           "Jet fighter flyby over Bardenas Reales Spain" by JoanCalsina  https://freesound.org/people/JoanCalsina/sounds/851222/  (7 s from 0.6 s)
+pass_missile.ogg       "M142 HIMARS Rocket Launch 8" by qubodup          https://freesound.org/people/qubodup/sounds/854476/
+pass_ac130_engine.ogg  "C130TurboPropFlyBy.wav" by Sclolex           https://freesound.org/people/Sclolex/sounds/239918/  (8 s from 15.4 s)
+pass_ac130_guns.ogg    "Autocannon Three Shot Burst" by qubodup          https://freesound.org/people/qubodup/sounds/854186/
+
+qubodup's profile asks for credit: thanks, qubodup.
