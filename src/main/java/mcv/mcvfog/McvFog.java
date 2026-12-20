@@ -285,6 +285,7 @@ public final class McvFog {
         TopBar.register(r);
         Intro.register(r);
         PassFilm.register(r);
+        Tune.register(r);
         Ultimate.register(r);
         Killcam.register(r);
         BombMark.register(r);
