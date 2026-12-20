@@ -485,6 +485,12 @@ public final class Maps {
         if (map == null || o == null) return 0;
         for (var site : map.getAsJsonObject("sites").entrySet()) {
             JsonArray a = site.getValue().getAsJsonArray();
+            if (a.size() >= 8) { // [x, y, z, r, x0, z0, x1, z1]: plant cells x0..x1, z0..z1 (local), y as the point +-3
+                BlockPos l = e.blockPosition().subtract(o);
+                if (l.getX() >= a.get(4).getAsInt() && l.getX() <= a.get(6).getAsInt() && l.getZ() >= a.get(5).getAsInt() && l.getZ() <= a.get(7).getAsInt()
+                        && Math.abs(e.getY() - o.getY() - a.get(1).getAsInt()) <= 3) return site.getKey().equals("b") ? 2 : 1;
+                continue;
+            }
             Vec3 d = e.position().subtract(at(o, a));
             double r = a.get(3).getAsInt() + 0.5; // a square like the yellow marking on the ground
             if (Math.abs(d.x) <= r && Math.abs(d.z) <= r && Math.abs(d.y) <= 3) return site.getKey().equals("b") ? 2 : 1;

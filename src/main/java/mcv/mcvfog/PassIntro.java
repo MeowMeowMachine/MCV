@@ -48,31 +48,37 @@ final class PassIntro implements PassFilm.Script {
     private static final int STOP = 440, ROCK_HIT = ROCK + 14, ROCK_FALL = 30, GONE = STATUS - 1;
 
     // ---------------------------------------------------------------- places (local; the check script reads CAM_ and GROUND_ names)
-    static final double[] CAM_S01A = {214, 96, 214}, CAM_S01B = {226, 78, 206}, LOOK_S01 = {330, 50, 190};
-    static final double[] CAM_S02A = {292, 43.6, 197.5}, CAM_S02B = {289, 43.4, 197.2};
-    static final double[] CAM_S05 = {248, 44.5, 199}, CAM_S06A = {245, 46, 202}, CAM_S06B = {242, 47.5, 204};
-    static final double[] CAM_S07A = {254, 43.8, 199.5}, CAM_S07B = {257, 44.2, 199.5}, LOOK_S07 = {300, 53, 162};
-    static final double[] CAM_S08 = {334.5, 55.2, 158.6}, CAM_S08END = {268.5, 43, 199}, CAM_S08HIT = {266, 42.8, 200.5};
-    static final double[] CAM_S09A = {250, 42.6, 195}, CAM_S09B = {251, 43, 195.5};
-    static final double[] CAM_S10A = {238, 50, 206}, CAM_S10B = {234, 52, 208}, LOOK_S10 = {192, 52, 182};
-    static final double[] CAM_S11B = {289, 42.4, 205}, CAM_S12A = {330, 47, 206}, CAM_S12B = {326, 49, 206};
-    static final double[] CAM_S13A = {312, 58, 205}, CAM_S13B = {318, 60, 203}, CAM_S13C = {404, 52, 202};
-    static final double[] CAM_S14A = {398, 50, 206}, CAM_S14B = {394, 52, 208}, LOOK_S14 = {432, 44, 188};
-    static final double[] CAM_S15A = {246, 82, 232}, CAM_S15M = {300, 78, 238}, CAM_S15B = {372, 76, 232}, LOOK_S15A = {300, 44, 188}, LOOK_S15B = {350, 44, 190};
-    static final double[] CAM_S16A = {226, 43.5, 195}, CAM_S16B = {227, 43.7, 195.5};
-    static final double[] CAM_S17A = {311, 43, 198}, CAM_S17B = {312.5, 43.2, 198};
-    static final double[] CAM_S18A = {241.5, 72.6, 146.5}, CAM_S18B = {241.6, 72.6, 146.8}, LOOK_S18 = {330, 54, 162};
-    static final double[] CAM_S19 = {286, 100, 262}, LOOK_S19 = {288, 40, 200};
-    /** Play state of the vehicles (ANCHORS.md "Vehicle placements"; the schematic holds their barrier bodies): parked at the end of the film and
-     * whenever a match runs on the map without them. Yaw: front = (-sin, cos). */
-    static final double[] GROUND_MLRS = {274.5, 41, 162.5}, GROUND_TANK = {236.5, 41, 189.5}, GROUND_CARGO1 = {258.5, 41, 193.5}, GROUND_CARGO2 = {321.5, 41, 189.5};
-    static final float YAW_MLRS = -90, YAW_ROAD = -90, YAW_CARGO2 = 180;
-    static final double[] GROUND_CT_SPAWN = {213, 41, 219}, GROUND_T_SPAWN = {402, 41, 186}, SITE_A = {274, 41, 166}, SITE_B = {303, 36, 234};
-    /** Shelf (feet y 53) and gallery places of T; CT go with the convoy. */
-    static final double[][] SHELF = {{336, 53, 160}, {268, 53, 152}, {252, 53, 160}, {318, 53, 162}, {352, 53, 161}, {286, 53, 152}};
-    static final double[][] GALLERY = {{374.5, 41, 183.5}, {375, 41, 179}, {376, 41, 187.5}, {378, 41, 175}, {377, 41, 190}, {380, 41, 181},
-            {382, 41, 177}, {381, 41, 186}, {384, 41, 173}, {385, 41, 189}, {387, 41, 180}};
-    private static final double[] RPG2_TARGET = {196, 60, 178}, LAST_TARGET = {300, 54, 160};
+    // layout V2b (pass_build.py, ANCHORS.md "Layout V2 (built)"): the convoy comes from the west on the track over A back to A, the tank leads
+    // up the trail to Long; T wait on the Pulpit, the Hump, Outside long and in the T spawn; rockfall west (x 186..228), crater east (x 392..432)
+    static final double[] CAM_S01A = {290, 90, 168}, CAM_S01B = {270, 72, 166}, LOOK_S01 = {200, 55, 170};
+    static final double[] CAM_S02A = {292, 54.2, 174}, CAM_S02B = {294, 54.4, 174.5};
+    static final double[] CAM_S05 = {377.5, 51.5, 187.5}, CAM_S06A = {368, 54, 176}, CAM_S06B = {371, 55.5, 178};
+    static final double[] CAM_S07A = {258, 53.8, 165.5}, CAM_S07B = {261, 54.2, 165.5}, LOOK_S07 = {262, 58, 150};
+    static final double[] CAM_S08 = {267.2, 60.2, 147.3}, CAM_S08END = {266.2, 54.5, 162.5}, CAM_S08HIT = {263.5, 53.3, 164.5};
+    static final double[] CAM_S09A = {280, 53.6, 158}, CAM_S09B = {281, 54, 158.5};
+    static final double[] CAM_S10A = {236, 60, 171}, CAM_S10B = {233, 61, 171.5}, LOOK_S10 = {200, 62, 172};
+    static final double[] CAM_S11B = {226, 53.4, 178}, CAM_S12A = {292, 54.5, 172}, CAM_S12B = {288, 55, 176};
+    static final double[] CAM_S13A = {312, 58, 205}, CAM_S13B = {318, 60, 203}, CAM_S13C = {456, 56, 190};
+    static final double[] CAM_S14A = {448, 56, 192}, CAM_S14B = {452, 58, 194}, LOOK_S14 = {412, 50, 186};
+    static final double[] CAM_S15A = {246, 90, 236}, CAM_S15M = {300, 88, 244}, CAM_S15B = {372, 92, 240}, LOOK_S15A = {285, 64, 168}, LOOK_S15B = {380, 52, 186};
+    static final double[] CAM_S16A = {350, 54, 171}, CAM_S16B = {351, 54.2, 171.5};
+    static final double[] CAM_S17A = {288, 54.5, 176}, CAM_S17B = {289.5, 54.7, 176};
+    static final double[] CAM_S18A = {236, 76, 166}, CAM_S18B = {236.1, 76, 166.2}, LOOK_S18 = {267, 59.5, 148};
+    static final double[] CAM_S19 = {300, 110, 280}, LOOK_S19 = {300, 64, 205};
+    /** Play state of the vehicles (ANCHORS.md "Layout V2 (built)", vehicle placements; the schematic holds their barrier bodies): parked at the end
+     * of the film and whenever a match runs on the map without them. Yaw: front = (-sin, cos). CARGO1 and CARGO3 are intact, CARGO2 is the wreck on A. */
+    static final double[] GROUND_MLRS = {285.5, 52, 165.5}, GROUND_TANK = {359.5, 51, 169.5}, GROUND_CARGO1 = {241.5, 52, 165.5}, GROUND_CARGO2 = {273.5, 52, 165.5},
+            GROUND_CARGO3 = {221.5, 52, 185.5};
+    static final float YAW_MLRS = -90, YAW_ROAD = -90, YAW_CARGO2 = 180, YAW_CARGO3 = 180;
+    static final double[] GROUND_CT_SPAWN = {236, 52, 214}, GROUND_T_SPAWN = {388, 46, 204}, SITE_A = {285, 52, 165}, SITE_B = {285, 30, 245};
+    /** Track (unpaved, local x z), west to Long; x rises along it. */
+    private static final double[] TRACK_X = {90, 130, 158, 186, 226, 236, 252, 267, 285, 300, 306, 316, 326, 338, 348, 362},
+            TRACK_Z = {160, 166, 174, 173, 177, 168, 164, 164, 165, 168, 171, 172, 167, 166, 173, 172};
+    /** T places over the track: 0 sniper and 1 thrower on the Pulpit, 2 RPG at Outside long, 3 on A long, 4 on the Hump, 5 RPG on the south rim over the west track. */
+    static final double[][] SHELF = {{267, 58, 148}, {270, 58, 150}, {376, 49, 185}, {304, 52, 170}, {338, 55, 166}, {212, 65, 186}};
+    static final double[][] GALLERY = {{372.5, 46, 197.5}, {374, 46, 200}, {376, 46, 196.5}, {378, 46, 202}, {380, 46, 198}, {382, 46, 200},
+            {384, 46, 196.5}, {385, 46, 202}, {387, 46, 198}, {389, 46, 200}, {390, 46, 196.5}};
+    private static final double[] RPG2_TARGET = {205, 71, 164.5}, LAST_TARGET = {367, 57, 170}, SECOND = {426, 52, 196};
     /** Wide Steve for every NPC: one skin field each (textures value, "" = Steve). 0..7 CT, 8..13 T on the shelf, 14..19 T in the gallery. */
     static final String[] SKINS = {"", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""};
     static final int CT_NPC = 8, SHELF_NPC = 6, GALLERY_NPC = 6;
@@ -127,8 +133,8 @@ final class PassIntro implements PassFilm.Script {
     @Override
     public List<Vec3[]> views() {
         List<Vec3[]> v = new ArrayList<>();
-        double[][][] pairs = {{CAM_S01A, LOOK_S01}, {CAM_S02A, {200, 42, 186}}, {CAM_S06A, GROUND_TANK}, {CAM_S07A, LOOK_S07}, {CAM_S08, CAM_S08END},
-                {CAM_S10A, LOOK_S10}, {CAM_S11B, {300, 70, 196}}, {CAM_S12A, {200, 70, 196}}, {CAM_S13C, LOOK_S14}, {CAM_S14A, LOOK_S14},
+        double[][][] pairs = {{CAM_S01A, LOOK_S01}, {CAM_S02A, {150, 52, 168}}, {CAM_S06A, GROUND_TANK}, {CAM_S07A, LOOK_S07}, {CAM_S08, CAM_S08END},
+                {CAM_S10A, LOOK_S10}, {CAM_S11B, {240, 90, 180}}, {CAM_S12A, {120, 98, 168}}, {CAM_S13C, LOOK_S14}, {CAM_S14A, LOOK_S14},
                 {CAM_S15A, LOOK_S15A}, {CAM_S15B, LOOK_S15B}, {CAM_S16A, LAST_TARGET}, {CAM_S17A, GROUND_CARGO2}, {CAM_S18A, LOOK_S18}, {CAM_S19, LOOK_S19}};
         for (double[][] p : pairs) v.add(new Vec3[]{new Vec3(p[0][0], p[0][1], p[0][2]), new Vec3(p[1][0], p[1][1], p[1][2])});
         return v;
@@ -163,16 +169,17 @@ final class PassIntro implements PassFilm.Script {
 
     // ---------------------------------------------------------------- cast
 
+    /** Middle of the track at x (straight between the TRACK points). */
     private static double roadZ(double x) {
-        if (x < 180) return 190 - 34 * (1 - Math.cos(Math.PI * (180 - x) / 180)) / 2;
-        if (x > 440) return 190 + 34 * (1 - Math.cos(Math.PI * Math.min(1, (x - 440) / 180))) / 2;
-        return 190;
+        int i = 1;
+        while (i < TRACK_X.length - 1 && x > TRACK_X[i]) i++;
+        return Mth.lerp(Mth.clamp((x - TRACK_X[i - 1]) / (TRACK_X[i] - TRACK_X[i - 1]), 0, 1), TRACK_Z[i - 1], TRACK_Z[i]);
     }
 
-    /** Feet on the valley floor (under the deck and the shelf). */
-    private static Vec3 floor(double x, double z) { Vec3 w = at(x, 0, z); return new Vec3(w.x, PassFilm.ground(x, 47, z), w.z); }
+    /** Feet on the open ground (track, A, Long, CT spawn; under the cliffs round them). */
+    private static Vec3 floor(double x, double z) { Vec3 w = at(x, 0, z); return new Vec3(w.x, PassFilm.ground(x, 66, z), w.z); }
 
-    /** Feet on the floor under a local height (shelf, gallery). */
+    /** Feet on the floor under a local height (shelf, gallery under the T spawn rock). */
     private static Vec3 on(double[] p) { Vec3 w = at(p[0], 0, p[2]); return new Vec3(w.x, PassFilm.ground(p[0], p[1] + 2, p[2]), w.z); }
 
     private static Vec3 w(double[] p) { return at(p[0], p[1], p[2]); }
@@ -187,45 +194,49 @@ final class PassIntro implements PassFilm.Script {
         return l;
     }
 
-    /** Drives 80 blocks east on the road (side: off the middle), stops at STOP. */
-    private Vehicle convoy(Vehicle.Type kind, double x0, double side, double[]... end) {
-        List<Vec3> path = road(x0, x0 + 80, side, 10);
+    /** Drives east on the track from x0 to x1 (side: off the middle), then through the end places; stops at STOP. */
+    private Vehicle convoy(Vehicle.Type kind, double x0, double x1, double side, double[]... end) {
+        List<Vec3> path = road(x0, x1, side, 10);
         for (double[] p : end) path.add(on(p));
         Vehicle v = PassFilm.vehicle(kind.id, path.getFirst(), YAW_ROAD);
         if (v != null) v.drive(path, STOP, false, true);
         return v;
     }
 
+    private Vehicle parkedCargo;
+
     @Override
     public void cast() {
-        // from the east: the lead truck (swerves across the road), the MLRS (into the recess of A later), a truck in the south lane, the tank last
-        cargo2 = convoy(Vehicle.Type.CARGO, 232, 0, new double[]{317, 41, 193}, new double[]{321, 41, 192}, GROUND_CARGO2); // swerves, front north
-        mlrs = convoy(Vehicle.Type.MLRS, 196, 0);
-        cargo1 = convoy(Vehicle.Type.CARGO, 178.5, 3.5);
-        tank = convoy(Vehicle.Type.TANK, 156.5, -0.5);
+        // from the west on the track: the tank leads up the trail to Long, the MLRS onto A, a truck that swerves across the track on A, a truck that
+        // stops on A back; one more truck stands parked at the corner of A back
+        tank = convoy(Vehicle.Type.TANK, 259, 348, 0, new double[]{354, 51, 170.5}, GROUND_TANK);
+        mlrs = convoy(Vehicle.Type.MLRS, 196, 279, 0);
+        cargo2 = convoy(Vehicle.Type.CARGO, 184, 266, 0, new double[]{272.5, 52, 167.5}, new double[]{273.5, 52, 166}, GROUND_CARGO2); // swerves, front north
+        cargo1 = convoy(Vehicle.Type.CARGO, 150, 234, 0, GROUND_CARGO1);
+        parkedCargo = PassFilm.vehicle(Vehicle.Type.CARGO.id, on(GROUND_CARGO3), YAW_CARGO3);
         for (PassFilm.Role r : PassFilm.CAST) (r.t ? tRoles : ctRoles).add(r);
         if (PassFilm.testing()) for (PassFilm.Role r : PassFilm.CAST) { // homes on the spawns of the sides, a step apart
             double[] s = r.t ? GROUND_T_SPAWN : GROUND_CT_SPAWN;
-            r.home = floor(s[0] + (r.t ? -1 : 1) * (r.place % 3) * 1.5, s[2] + (r.place / 3 - 0.5) * 2);
+            r.home = on(new double[]{s[0] + (r.t ? -1 : 1) * (r.place % 3) * 1.5, s[1], s[2] + (r.place / 3 - 0.5) * 2});
             r.yaw = r.t ? 90 : -90;
         }
         // CT: doubles first, then NPCs, beside the convoy
         double[] starts = {150, 150, 162, 162, 172, 172, 186, 186, 200, 200, 210, 210, 144};
         int k = 0;
-        for (PassFilm.Role r : ctRoles) if (r.place < MAIN && k < starts.length) { r.actor = walker(PassFilm.twin(r.skin, floor(starts[k], 190), YAW_ROAD), starts[k], k); ct.add(r.actor); k++; }
+        for (PassFilm.Role r : ctRoles) if (r.place < MAIN && k < starts.length) { r.actor = walker(PassFilm.twin(r.skin, floor(starts[k], roadZ(starts[k])), YAW_ROAD), starts[k], k); ct.add(r.actor); k++; }
         for (int i = 0; i < CT_NPC && k < starts.length; i++, k++) {
-            Actor a = walker(npc(i, floor(starts[k], 190), YAW_ROAD).hold(PassFilm.gun("tacz:m4a1")), starts[k], k);
+            Actor a = walker(npc(i, floor(starts[k], roadZ(starts[k])), YAW_ROAD).hold(PassFilm.gun("tacz:m4a1")), starts[k], k);
             ct.add(a);
         }
-        // T: gallery (doubles first), shelf (NPCs)
+        // T: T spawn under the rock (doubles first), places over the track (NPCs)
         k = 0;
         for (PassFilm.Role r : tRoles) if (r.place < MAIN && k < GALLERY.length) { r.actor = hide(PassFilm.twin(r.skin, on(GALLERY[k]), 90), GALLERY[k]); gallery.add(r.actor); k++; }
         for (int i = 0; i < GALLERY_NPC && k < GALLERY.length; i++, k++) gallery.add(hide(npc(14 + i, on(GALLERY[k]), 90).hold(PassFilm.gun("tacz:ak47")), GALLERY[k]));
-        for (int i = 0; i < SHELF_NPC; i++) shelf.add(hide(npc(8 + i, on(SHELF[i]), 0).hold(PassFilm.gun(i == 0 ? "tacz:ai_awp" : "tacz:ak47")), new double[]{280, 41, 192}));
+        for (int i = 0; i < SHELF_NPC; i++) shelf.add(hide(npc(8 + i, on(SHELF[i]), 0).hold(PassFilm.gun(i == 0 ? "tacz:ai_awp" : "tacz:ak47")), i == 2 ? GROUND_TANK : new double[]{270, 52, 166}));
         rpgman = shelf.get(2);
         sniper = shelf.get(0);
         thrower = shelf.get(1);
-        rpg2 = shelf.get(2);
+        rpg2 = shelf.get(5);
         commander = ct.isEmpty() ? null : ct.getFirst();
     }
 
@@ -236,13 +247,13 @@ final class PassIntro implements PassFilm.Script {
     }
 
     private static Actor walker(Actor a, double x0, int k) {
-        double side = k % 2 == 0 ? 3.5 : -3.5;
+        double side = k % 2 == 0 ? 2.5 : -2.5;
         List<Vec3> path = road(x0, x0 + 80, side, 10);
         a.put(path.getFirst(), YAW_ROAD);
         return a.moveAlong(path.subList(1, path.size()), STOP).play("walk").then("idle");
     }
 
-    /** Hidden T: kneeling, facing the road. */
+    /** Hidden T: kneeling, facing the track. */
     private static Actor hide(Actor a, double[] target) {
         a.face(PassFilm.yaw(a.position(), w(target)));
         return a.play("kneel_steady");
@@ -280,8 +291,8 @@ final class PassIntro implements PassFilm.Script {
                 rpgman.play("kneel_steady");
                 cover();
             }
-            case FIGHT + 6 -> { // MLRS into the recess of A
-                if (mlrs != null) mlrs.drive(List.of(mlrs.position(), floor(272, 182), floor(266, 172), floor(268, 164.5), on(GROUND_MLRS)), 80, true, true);
+            case FIGHT + 6 -> { // MLRS on to its place on A
+                if (mlrs != null) mlrs.drive(List.of(mlrs.position(), floor(282, 165.5), on(GROUND_MLRS)), 80, true, true);
             }
             case BULLET -> {
                 Vec3 from = sniper.getEyePosition(), to = victim().getEyePosition();
@@ -296,13 +307,13 @@ final class PassIntro implements PassFilm.Script {
             }
             case GRENADE + 6 -> {
                 thrower.play("hand_signal_forward").then("kneel_steady");
-                shells.add(new Shell(thrower.getEyePosition(), cargoAt(cargo1, GROUND_CARGO1).add(0, 1, 0), GRENADE + 10, GRENADE + 34, "firework_star", false).arc(6));
+                shells.add(new Shell(thrower.getEyePosition(), cargoAt(cargo2, GROUND_CARGO2).add(0, 1, 0), GRENADE + 10, GRENADE + 34, "firework_star", false).arc(6));
             }
             case GRENADE + 34 -> {
-                Vec3 at = cargoAt(cargo1, GROUND_CARGO1);
+                Vec3 at = cargoAt(cargo2, GROUND_CARGO2);
                 boom(at.add(0, 1, 0), 1.6F, 10);
                 PassFilm.sound("ult_impact", at);
-                cargo1 = wreck(cargo1, Vehicle.Type.CARGO_WRECK);
+                cargo2 = wreck(cargo2, Vehicle.Type.CARGO_WRECK);
             }
             case ROCK -> {
                 rpg2.hold(PassFilm.gun("tacz:rpg7")).play("stand_aim").face(PassFilm.yaw(rpg2.position(), w(RPG2_TARGET)));
@@ -333,7 +344,7 @@ final class PassIntro implements PassFilm.Script {
             case FLARE + 25 -> retreat();
             case JET - 1 -> {
                 List<Vec3> path = new ArrayList<>();
-                for (double[] p : new double[][]{{100, 84, 196}, {220, 76, 193}, {330, 72, 191}, {440, 78, 188}, {520, 88, 186}, {580, 98, 186}}) path.add(w(p));
+                for (double[] p : new double[][]{{100, 100, 165}, {220, 96, 172}, {330, 98, 180}, {440, 100, 186}, {520, 108, 190}, {580, 116, 192}}) path.add(w(p));
                 jet = PassFilm.vehicle(Vehicle.Type.JET.id, path.getFirst(), YAW_ROAD);
                 if (jet != null) {
                     jet.drive(path, IMPACT + 20 - JET, false, false);
@@ -342,16 +353,16 @@ final class PassIntro implements PassFilm.Script {
             }
             case MISSILE -> {
                 if (jet != null) jet.play("missile_release");
-                Vec3 from = jet != null ? jet.position().add(0, -1, 0) : w(new double[]{330, 70, 191});
+                Vec3 from = jet != null ? jet.position().add(0, -1, 0) : w(new double[]{330, 98, 180});
                 shells.add(new Shell(from, w(LOOK_S14), MISSILE + 5, IMPACT, "firework_rocket", true).fast());
-                shells.add(new Shell(from.add(0, 0, 2), w(new double[]{440, 43, 180}), MISSILE + 13, IMPACT + 3, "firework_rocket", true).fast());
+                shells.add(new Shell(from.add(0, 0, 2), w(SECOND), MISSILE + 13, IMPACT + 3, "firework_rocket", true).fast());
                 PassFilm.sound("pass_rpg", from);
                 PassFilm.sound("pass_missile", 0, false, 3); // TODO hook: missile whistle missing (AUDIO.md)
                 for (Actor a : gallery) a.moveTo(dive(a), 30).play("run").then("kneel_steady");
             }
             case IMPACT -> {
                 boom(w(LOOK_S14), 3F, 30);
-                boom(w(new double[]{440, 43, 180}), 2F, 16);
+                boom(w(SECOND), 2F, 16);
                 PassFilm.sound("pass_blast", 0, false, 3);
                 PassFilm.sound("ult_impact", w(LOOK_S14));
                 PassFilm.sound("pass_rumble", 0, false, 3);
@@ -359,7 +370,7 @@ final class PassIntro implements PassFilm.Script {
             }
             case LAST + 2 -> {
                 if (tank != null) tank.play("fire");
-                Vec3 muzzle = tank == null ? tankAt().add(-6, 2.1, 0) : tank.anchor("muzzle");
+                Vec3 muzzle = tank == null ? tankAt().add(6, 2.1, 0) : tank.anchor("muzzle");
                 PassFilm.fx(ParticleTypes.EXPLOSION, muzzle, 2, 0.3, 0);
                 PassFilm.sound("ult_artillery", muzzle);
                 shells.add(new Shell(muzzle, w(LAST_TARGET), LAST + 3, LAST + 8, "iron_nugget", false));
@@ -377,11 +388,10 @@ final class PassIntro implements PassFilm.Script {
                 tank = wreck(tank, Vehicle.Type.TANK_WRECK);
             }
             case STING1 + 4 -> shells.add(new Shell(w(SHELF[3]).add(0, 1.6, 0), cargoAt(cargo2, GROUND_CARGO2).add(0, 1, 0), STING1 + 4, STING1 + 22, "firework_star", false).arc(5));
-            case STING1 + 22 -> {
+            case STING1 + 22 -> { // the wreck on A goes up a second time
                 Vec3 at = cargoAt(cargo2, GROUND_CARGO2);
                 boom(at.add(0, 1, 0), 1.6F, 10);
                 PassFilm.sound("ult_impact", at);
-                cargo2 = wreck(cargo2, Vehicle.Type.CARGO_WRECK);
             }
             case STING2 + 8 -> {
                 Vec3 from = w(CAM_S18A).add(1.2, -0.4, 0.6), to = w(SHELF[0]).add(0, 1.4, 0);
@@ -404,16 +414,16 @@ final class PassIntro implements PassFilm.Script {
         }
         if (c >= ROCK_HIT && c < ROCK_HIT + ROCK_FALL) { // rockfall: the pile grows in a second and a half
             reveal("west", c - ROCK_HIT, ROCK_FALL);
-            dust(170, 206, 168, 200, 6);
+            dust(186, 228, 164, 182, 6);
         }
-        if (c >= IMPACT && c < IMPACT + 20) reveal("east", c - IMPACT, 20);
-        if (c >= IMPACT + 8 && c < IMPACT + 38) { // thrown rock lands in the middle
-            reveal("mid", c - IMPACT - 8, 30);
-            dust(332, 358, 168, 214, 4);
+        if (c >= IMPACT && c < IMPACT + 20) {
+            reveal("east", c - IMPACT, 20);
+            dust(392, 432, 172, 200, 4);
         }
+        if (c >= IMPACT + 8 && c < IMPACT + 38) dust(316, 368, 178, 198, 2); // thrown rock comes down on the avalanche debris
         if (c >= IMPACT && c < LAST && c % 4 == 0) { // smoke over the crater and the debris
             PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(LOOK_S14).add(rng.nextGaussian() * 6, 2, rng.nextGaussian() * 6), 3, 1.5, 0.02);
-            PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{345, 44, 190}).add(rng.nextGaussian() * 8, 0, rng.nextGaussian() * 12), 2, 1.5, 0.02);
+            PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{342, 82, 188}).add(rng.nextGaussian() * 10, 0, rng.nextGaussian() * 6), 2, 1.5, 0.02);
         }
         if (c >= HIT && c < STATUS && c % 3 == 0) PassFilm.fx(ParticleTypes.LARGE_SMOKE, tankAt().add(0, 2.5, 0), 2, 0.4, 0.02);
         if (c >= RADIO_END && c < IMPACT && c % 2 == 0 && commander != null) laser(c);
@@ -431,7 +441,7 @@ final class PassIntro implements PassFilm.Script {
             case 0 -> PassFilm.shot(CAM_S01A, CAM_S01B, LOOK_S01, 70, CONVOY, 0, 0);
             case CONVOY -> {
                 if (tank != null) PassFilm.follow(CAM_S02A, CAM_S02B, tank, 62, CLOSE - CONVOY, 0, 0);
-                else PassFilm.shot(CAM_S02A, CAM_S02B, new double[]{220, 42, 190}, 62, CLOSE - CONVOY, 0, 0);
+                else PassFilm.shot(CAM_S02A, CAM_S02B, new double[]{290, 53, 166}, 62, CLOSE - CONVOY, 0, 0);
             }
             case CLOSE -> inside(tank, new Vector3f(3.2F, 0.7F, 0.8F), new Vector3f(3.1F, 0.8F, 2.6F), new Vector3f(0, 0.3F, -3), 55, FACE - CLOSE);
             case FACE -> inside(commander, new Vector3f(0.5F, 1.65F, 1.7F), new Vector3f(0.4F, 1.62F, 1.35F), new Vector3f(0, 1.6F, 0), 45, LAUNCHER - FACE);
@@ -449,7 +459,7 @@ final class PassIntro implements PassFilm.Script {
             case FLARE -> PassFilm.shot(CAM_S11B, CAM_S11B, xyz(commander == null ? w(CAM_S11B).add(4, 20, -6) : commander.getEyePosition().add(4, 22, 6)), 70, JET - FLARE, 0, 0);
             case JET -> {
                 if (jet != null) PassFilm.follow(CAM_S12A, CAM_S12B, jet, 60, MISSILE - JET, 0, 0);
-                else PassFilm.shot(CAM_S12A, CAM_S12B, new double[]{200, 74, 194}, 60, MISSILE - JET, 0, 0);
+                else PassFilm.shot(CAM_S12A, CAM_S12B, new double[]{200, 96, 172}, 60, MISSILE - JET, 0, 0);
             }
             case MISSILE -> {
                 if (jet != null) PassFilm.follow(CAM_S13A, CAM_S13B, jet, 64, INCOMING - MISSILE, 0.3F, 0);
@@ -468,7 +478,7 @@ final class PassIntro implements PassFilm.Script {
 
     private static void inside(Entity e, Vector3f from, Vector3f to, Vector3f look, float fov, int ticks) {
         if (e != null) PassFilm.inside(e, from, to, look, fov, ticks, 0, 0);
-        else PassFilm.shot(CAM_S02A, CAM_S02B, new double[]{290, 42, 190}, fov, ticks, 0, 0);
+        else PassFilm.shot(CAM_S02A, CAM_S02B, new double[]{290, 53, 166}, fov, ticks, 0, 0);
     }
 
     private static double[] xyz(Vec3 world) { return new double[]{world.x - at(0, 0, 0).x, world.y - at(0, 0, 0).y, world.z - at(0, 0, 0).z}; }
@@ -492,28 +502,30 @@ final class PassIntro implements PassFilm.Script {
         return w;
     }
 
-    /** After the hit: CT run behind the vehicles (south side) and kneel, facing the shelf. */
+    /** After the hit: CT run to the south edge of the track and kneel, facing the Pulpit. */
     private void cover() {
         for (int i = 0; i < ct.size(); i++) {
             Actor a = ct.get(i);
-            Vec3 to = floor(a.position().x - at(0, 0, 0).x + (i % 3) * 0.7, 193.6 + (i % 2) * 1.2);
+            double x = a.position().x - at(0, 0, 0).x + (i % 3) * 0.7;
+            Vec3 to = floor(x, roadZ(x) + 2 + (i % 2) * 0.8);
             a.moveTo(to, 12 + i % 4 * 3).play("run").then("kneel_steady");
             a.face(PassFilm.yaw(to, w(LOOK_S07)));
         }
     }
 
-    /** CT pull back: doubles to their places, NPCs down into the gorge (out of the picture). */
+    /** CT pull back over A back: doubles to their places, NPCs down the B ramp (out of the picture). */
     private void retreat() {
         int npc = 0;
         for (int i = 0; i < ct.size(); i++) {
             Actor a = ct.get(i);
             PassFilm.Role r = roleOf(a);
             List<Vec3> way = new ArrayList<>();
-            way.add(floor(250, 200));
+            way.add(floor(244, 186));
+            way.add(floor(238, 198));
             if (r != null) way.add(r.home.add(1.5, 0, 0));
             else {
-                way.add(floor(236, 214));
-                way.add(on(new double[]{234, 37, 228 + (npc++ % 4)}));
+                way.add(floor(236, 216));
+                way.add(on(new double[]{240, 48, 229 + (npc++ % 4)}));
             }
             final int delay = i * 3;
             final Actor who = a;
@@ -526,11 +538,11 @@ final class PassIntro implements PassFilm.Script {
         return null;
     }
 
-    /** T of the gallery dive under the roof: doubles to their places, NPCs deeper in. */
+    /** T of the T spawn dive under the rock: doubles to their places, NPCs deeper in. */
     private static Vec3 dive(Actor a) {
         PassFilm.Role r = roleOf(a);
         if (r != null) return r.home.add(-1.2, 0, 0);
-        return floor(396 + (a.getId() % 3) * 2, 172 + (a.getId() % 5) * 1.5);
+        return on(new double[]{386 + (a.getId() % 3) * 2, 46, 196 + (a.getId() % 5) * 1.5});
     }
 
     /** Doubles go to their places, stand up with the pistol and look where the player looks. */
@@ -566,18 +578,23 @@ final class PassIntro implements PassFilm.Script {
     private void laser(int c) {
         Vec3 eye = commander.getEyePosition().add(commander.getLookAngle().scale(0.6));
         float pulse = c >= FLARE - 20 ? 1 : 0.6F;
-        PassFilm.line(new DustParticleOptions(new Vector3f(1, 0.08F, 0.05F), pulse), eye, w(LOOK_S14).add(0, 0.5, 0), 1.6);
+        Vec3 dot = PassFilm.level.clip(new net.minecraft.world.level.ClipContext(eye, w(LOOK_S14).add(0, 0.5, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, commander)).getLocation(); // the dot sits on the first rock in the way
+        PassFilm.line(new DustParticleOptions(new Vector3f(1, 0.08F, 0.05F), pulse), eye, dot, 1.6);
         if (c < FLARE && c % (c >= FLARE - 30 ? 4 : 12) == 0) PassFilm.sound("bomb_beep", commander, 0, false);
     }
 
     private void dust(double x0, double x1, double z0, double z1, int n) {
         for (int i = 0; i < n; i++) {
-            Vec3 at = floor(Mth.lerp(rng.nextDouble(), x0, x1), Mth.lerp(rng.nextDouble(), z0, z1)).add(0, 2 + rng.nextDouble() * 6, 0);
+            Vec3 at = top(Mth.lerp(rng.nextDouble(), x0, x1), Mth.lerp(rng.nextDouble(), z0, z1)).add(0, 2 + rng.nextDouble() * 6, 0);
             PassFilm.fx(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.STONE.defaultBlockState()), at, 8, 2, 0);
             PassFilm.fx(ParticleTypes.POOF, at, 4, 2, 0.05);
         }
-        if (rng.nextInt(3) == 0) PassFilm.sound("pass_gravel", floor(Mth.lerp(rng.nextDouble(), x0, x1), Mth.lerp(rng.nextDouble(), z0, z1)));
+        if (rng.nextInt(3) == 0) PassFilm.sound("pass_gravel", top(Mth.lerp(rng.nextDouble(), x0, x1), Mth.lerp(rng.nextDouble(), z0, z1)));
     }
+
+    /** Top of the ground from high up (piles, debris). */
+    private static Vec3 top(double x, double z) { Vec3 w = at(x, 0, z); return new Vec3(w.x, PassFilm.ground(x, 110, z), w.z); }
 
     static void boom(Vec3 at, float size, int smoke) {
         PassFilm.fx(size >= 2 ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.EXPLOSION, at, Math.max(1, (int) size), size * 0.6, 0);
@@ -642,8 +659,9 @@ final class PassIntro implements PassFilm.Script {
         List<Vehicle> park = new ArrayList<>();
         park.add(PassFilm.vehicle(Vehicle.Type.MLRS.id, on(GROUND_MLRS), YAW_MLRS));
         park.add(PassFilm.vehicle(Vehicle.Type.TANK_WRECK.id, on(GROUND_TANK), YAW_ROAD));
-        park.add(PassFilm.vehicle(Vehicle.Type.CARGO_WRECK.id, on(GROUND_CARGO1), YAW_ROAD));
+        park.add(PassFilm.vehicle(Vehicle.Type.CARGO.id, on(GROUND_CARGO1), YAW_ROAD));
         park.add(PassFilm.vehicle(Vehicle.Type.CARGO_WRECK.id, on(GROUND_CARGO2), YAW_CARGO2));
+        park.add(PassFilm.vehicle(Vehicle.Type.CARGO.id, on(GROUND_CARGO3), YAW_CARGO3));
         PassFilm.park(park.stream().filter(v -> v != null).toList());
     }
 
@@ -656,7 +674,7 @@ final class PassIntro implements PassFilm.Script {
         if (whole) {
             playState();
         }
-        tank = mlrs = cargo1 = cargo2 = jet = null;
+        tank = mlrs = cargo1 = cargo2 = jet = parkedCargo = null;
         ct.clear();
         shelf.clear();
         gallery.clear();

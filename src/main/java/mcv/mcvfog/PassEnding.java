@@ -28,8 +28,8 @@ import static mcv.mcvfog.PassFilm.at;
 /**
  * Round endings of map 2 "Pass" (6-9 s, in the 200 ticks after the round is decided):
  * A: the bomb at the MLRS, its rockets cook off in a chain, the launcher flips; the burnt wreck stays (with a scorch mark and smoke) until the next round.
- * B: the bomb breaks the main viaduct pier, the deck over B falls into the gorge; the pieces stay until the next round.
- * TIME: no plant, time is up (CT win): an AC-130 comes over the crater ridge, banks into an orbit and fires its side guns at the living T,
+ * B: the bomb breaks the railway pier on B, the deck over B falls into the gorge; the pieces stay until the next round.
+ * TIME: no plant, time is up (CT win): an AC-130 comes over the north ridge, banks into an orbit and fires its side guns at the living T,
  * paratroopers drop and close in round them, hands up. Nothing stays.
  * Blocks: every cell is remembered before it changes (PassFilm, with a file for a crash) and goes back at the next round, the end of the match,
  * the reset command and the next server start.
@@ -40,16 +40,21 @@ final class PassEnding implements PassFilm.Script {
     static final int LENGTH_A = 140, LENGTH_B = 140, LENGTH_TIME = 180;
     // A
     static final int A_BLAST = 4, A_COOK = 14, A_FLIP = 76;
-    static final double[] CAM_A1 = {262, 45, 186}, CAM_A2 = {266, 46.5, 188}, CAM_A3 = {286, 49, 186}, CAM_A4 = {289, 51, 188};
+    static final double[] CAM_A1 = {270, 56, 180}, CAM_A2 = {274, 57.5, 182}, CAM_A3 = {296, 57, 172}, CAM_A4 = {299, 58.5, 173};
     // B
     static final int B_BLAST = 4, B_BREAK = 40, B_FALL = 46;
     /** The deck falls over FALL_TICKS ticks; at most FALL_CAP real falling blocks (guests froze on ~1000), the rest is dust and lands as blocks LAND_DELAY ticks later. */
     static final int FALL_TICKS = 30, FALL_CAP = 150, LAND_DELAY = 24;
-    static final double[] CAM_B1 = {320, 39.5, 239}, CAM_B2 = {321.5, 40.2, 239.5}, LOOK_B1 = {302, 52, 230}, CAM_B3 = {324, 60, 198}, CAM_B4 = {327, 62, 197}, LOOK_B3 = {302, 42, 232};
-    static final int[] PIER = {298, 307, 228, 233, 42, 61}, DECK = {297, 308, 213, 247, 55, 68}, KEEP_B = {295, 310, 210, 250, 33, 70};
+    static final double[] CAM_B1 = {306, 38.5, 254}, CAM_B2 = {305, 39.2, 253}, LOOK_B1 = {285, 50, 248}, CAM_B3 = {308, 72, 224}, CAM_B4 = {311, 74, 222}, LOOK_B3 = {285, 40, 248};
+    /** Pier (x 283..287, z 246..250; foot under the gorge floor stays), deck and rail (x 283..287, z 233..262, slab y 55..57, rail 58); DECK_MID: the deck folds from here. */
+    static final int[] PIER = {283, 287, 246, 250, 31, 54}, DECK = {283, 287, 233, 262, 55, 60}, KEEP_B = {281, 289, 231, 264, 24, 62};
+    static final int DECK_MID = 248;
+    private static final double[] PIER_FOOT = {285.5, 33, 248.5}, PIER_MID = {285.5, 45, 248.5};
     // TIME
     static final int T_BANK = 40, T_GUNS = 52, T_GROUND = 80, T_DROP = 104, T_CHUTES = 120, T_LAND = 154, T_HANDS = 164;
-    static final double[] CAM_T1 = {360, 43, 198}, CAM_T1B = {362, 43.4, 198}, CAM_T2 = {362, 96, 150}, CAM_T2B = {352, 98, 152};
+    static final double[] CAM_T1 = {362, 49, 207}, CAM_T1B = {364, 49.4, 207}, CAM_T2 = {362, 112, 150}, CAM_T2B = {352, 114, 152};
+    /** AC-130 way: in over the north ridge, then the orbit round the T spawn and Mid. */
+    private static final double[][] ORBIT = {{450, 135, 135}, {400, 132, 136}, {330, 130, 135}, {276, 128, 160}, {261, 128, 217}, {295, 130, 266}};
     /** Paratroopers: one skin field each (textures value, "" = Steve). */
     static final String[] SKINS = {"", "", "", "", "", "", "", "", ""};
     /** AC-130 guns, rest pose (left, up, front) from INTERFACE.md, and the bank of orbit_left. */
@@ -85,7 +90,7 @@ final class PassEnding implements PassFilm.Script {
         if (p == null || Loot.matchRunning() || PassFilm.on() || !p.isAlive() || p.isSpectator()) return PassFilm.refuse(s);
         PassEnding e = new PassEnding(kind);
         if (!PassFilm.begin(p.server, e, p)) return PassFilm.refuse(s);
-        PassFilm.role(p, true, 0); // TIME: the tester stands as the living T at the gallery, with two more doubles
+        PassFilm.role(p, true, 0); // TIME: the tester stands as the living T in the T spawn, with two more doubles
         s.sendSuccess(() -> Component.literal("Pass ending " + kind.name() + ": test. Reset: /mcv cinematic pass_end_a reset"), false);
         return 1;
     }
@@ -100,7 +105,7 @@ final class PassEnding implements PassFilm.Script {
         double[][][] pairs = switch (kind) {
             case A -> new double[][][]{{CAM_A1, PassIntro.GROUND_MLRS}, {CAM_A3, PassIntro.GROUND_MLRS}};
             case B -> new double[][][]{{CAM_B1, LOOK_B1}, {CAM_B3, LOOK_B3}};
-            case TIME -> new double[][][]{{CAM_T1, {450, 108, 125}}, {CAM_T2, {300, 60, 190}}, {CAM_T1, {380, 41, 186}}, {{300, 50, 225}, {345, 45, 205}}};
+            case TIME -> new double[][][]{{CAM_T1, ORBIT[0]}, {CAM_T2, {300, 60, 190}}, {CAM_T1, {375, 46, 200}}, {{330, 60, 215}, {375, 46, 200}}};
         };
         List<Vec3[]> v = new ArrayList<>();
         for (double[][] p : pairs) v.add(new Vec3[]{new Vec3(p[0][0], p[0][1], p[0][2]), new Vec3(p[1][0], p[1][1], p[1][2])});
@@ -109,7 +114,7 @@ final class PassEnding implements PassFilm.Script {
 
     private static Vec3 w(double[] p) { return at(p[0], p[1], p[2]); }
 
-    private static Vec3 floor(double x, double z) { Vec3 l = at(x, 0, z); return new Vec3(l.x, PassFilm.ground(x, 47, z), l.z); }
+    private static Vec3 floor(double x, double z) { Vec3 l = at(x, 0, z); return new Vec3(l.x, PassFilm.ground(x, 49, z), l.z); }
 
     // ---------------------------------------------------------------- cast
 
@@ -127,14 +132,13 @@ final class PassEnding implements PassFilm.Script {
             }
             case TIME -> {
                 List<PassFilm.Role> living = new ArrayList<>(PassFilm.CAST);
-                if (PassFilm.testing()) { // the tester and two more doubles at the mouth of the gallery
+                if (PassFilm.testing()) { // the tester and two more doubles in the T spawn, west of the rock overhang
                     PassFilm.Role me = living.getFirst();
-                    for (double[] p : new double[][]{{376, 41, 184}, {379, 41, 179}, {381, 41, 189}}) ts.add(PassFilm.twin(me.skin, floor(p[0], p[2]), 90).play("kneel_steady"));
+                    for (double[] p : new double[][]{{372, 46, 198}, {375, 46, 202}, {378, 46, 206}}) ts.add(PassFilm.twin(me.skin, floor(p[0], p[2]), 90).play("kneel_steady"));
                 } else for (PassFilm.Role r : living) ts.add(PassFilm.twin(r.skin, r.skin.position(), r.skin.getYRot()).play("idle"));
-                if (ts.isEmpty()) ts.add(PassFilm.npc(39, "", floor(376, 184), 90).hold(PassFilm.gun("tacz:ak47")).play("kneel_steady"));
+                if (ts.isEmpty()) ts.add(PassFilm.npc(39, "", floor(372, 198), 90).hold(PassFilm.gun("tacz:ak47")).play("kneel_steady"));
                 List<Vec3> orbit = new ArrayList<>();
-                for (double[] p : new double[][]{{450, 108, 125}, {400, 104, 126}, {330, 100, 125}, {276, 98, 150}, {261, 98, 207}, {295, 100, 256}})
-                    orbit.add(w(p));
+                for (double[] p : ORBIT) orbit.add(w(p));
                 plane = PassFilm.vehicle(Vehicle.Type.AC130.id, orbit.getFirst(), 90);
                 if (plane != null) {
                     plane.drive(orbit, LENGTH_TIME + 10, false, false);
@@ -224,16 +228,16 @@ final class PassEnding implements PassFilm.Script {
         switch (c) {
             case 0 -> PassFilm.shot(CAM_B1, CAM_B2, LOOK_B1, 66, B_BREAK + 8, 0.6F, 0);
             case B_BLAST -> {
-                Vec3 base = w(new double[]{302.5, 38, 230.5});
+                Vec3 base = w(PIER_FOOT);
                 PassIntro.boom(base, 2.4F, 20);
                 PassFilm.sound("pass_blast", base);
                 PassFilm.shake(0.8F, 16);
             }
             case B_BREAK -> { // the pier breaks in the middle
                 PassFilm.sound("pass_rumble", 0, false, 3);
-                PassFilm.sound("pass_blast", w(new double[]{302.5, 50, 230.5}));
+                PassFilm.sound("pass_blast", w(PIER_MID));
                 breakPier();
-                PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()), w(new double[]{302.5, 50, 230.5}), 300, 4, 0.3);
+                PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), w(PIER_MID), 300, 4, 0.3);
                 PassFilm.shake(1F, 20);
             }
             case B_BREAK + 8 -> PassFilm.shot(CAM_B3, CAM_B4, LOOK_B3, 70, LENGTH_B - B_BREAK - 8, 1.2F, 0);
@@ -242,7 +246,7 @@ final class PassEnding implements PassFilm.Script {
         if (c >= B_FALL && c < B_FALL + FALL_TICKS) fall(c, true);
         land(c);
         if (c >= B_FALL + 20 && c < LENGTH_B && c % 3 == 0)
-            PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{302.5, 38, 230}).add(rng.nextGaussian() * 6, 0, rng.nextGaussian() * 10), 3, 2, 0.02);
+            PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{285.5, 32, 248}).add(rng.nextGaussian() * 3, 0, rng.nextGaussian() * 10), 3, 2, 0.02);
         last = c;
     }
 
@@ -259,7 +263,7 @@ final class PassEnding implements PassFilm.Script {
 
     /** The deck folds: the middle first, then out to both piers. Per tick at most ceil(cap left / ticks left) falling blocks. */
     private static void fall(int c, boolean show) {
-        double mid = 230, step = 18.0 / FALL_TICKS, reach = (c - B_FALL + 1) * step;
+        double mid = DECK_MID, step = 18.0 / FALL_TICKS, reach = (c - B_FALL + 1) * step;
         List<BlockPos> ring = new ArrayList<>();
         for (int x = DECK[0]; x <= DECK[1]; x++) for (int z = DECK[2]; z <= DECK[3]; z++) {
             double d = Math.abs(z - mid);
@@ -313,13 +317,13 @@ final class PassEnding implements PassFilm.Script {
         switch (c) {
             case 0 -> {
                 if (plane != null) PassFilm.follow(CAM_T1, CAM_T1B, plane, 58, T_BANK, 0, 0);
-                else PassFilm.shot(CAM_T1, CAM_T1B, new double[]{450, 108, 125}, 58, T_BANK, 0, 0);
+                else PassFilm.shot(CAM_T1, CAM_T1B, ORBIT[0], 58, T_BANK, 0, 0);
             }
             case T_BANK -> {
                 if (plane != null) {
                     plane.play("bank_left");
                     PassFilm.follow(CAM_T2, CAM_T2B, plane, 50, T_GROUND - T_BANK, 0, 0);
-                } else PassFilm.shot(CAM_T2, CAM_T2B, new double[]{330, 100, 125}, 50, T_GROUND - T_BANK, 0, 0);
+                } else PassFilm.shot(CAM_T2, CAM_T2B, ORBIT[2], 50, T_GROUND - T_BANK, 0, 0);
             }
             case T_GUNS -> { if (plane != null) plane.play("fire_guns"); }
             case T_GROUND -> PassFilm.shot(new double[]{tsAt().x - at(0, 0, 0).x - 14, tsAt().y - at(0, 0, 0).y + 2, tsAt().z - at(0, 0, 0).z + 10},
@@ -347,7 +351,7 @@ final class PassEnding implements PassFilm.Script {
             case T_HANDS -> { for (Actor a : ts) a.play("arms_wide"); }
             default -> {}
         }
-        // side guns: tracers walk over the road and the gallery round the T, snow and dust where they hit; never on them
+        // side guns: tracers walk over the ground round the T, snow and dust where they hit; never on them
         if (plane != null && c >= T_GUNS && c < T_DROP + 10) {
             if (c % 2 == 0) {
                 int gun = c % 6 == 0 ? 2 : c % 4 == 0 ? 1 : 0;
@@ -377,7 +381,7 @@ final class PassEnding implements PassFilm.Script {
         return new Vec3(plane.getX() + left * cos - front * sin, plane.getY() + up, plane.getZ() + left * sin + front * cos);
     }
 
-    private Vec3 tsAt() { return ts.isEmpty() ? floor(380, 186) : ts.getFirst().position(); }
+    private Vec3 tsAt() { return ts.isEmpty() ? floor(375, 202) : ts.getFirst().position(); }
 
     private static double[] local(Vec3 w) { Vec3 o = at(0, 0, 0); return new double[]{w.x - o.x, w.y - o.y, w.z - o.z}; }
 
@@ -389,7 +393,7 @@ final class PassEnding implements PassFilm.Script {
             double ang = i * 2.4 + 0.5, r = 7 + i % 3 * 2.5;
             Vec3 land = t.position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
             land = new Vec3(land.x, PassFilm.ground(land.x - at(0, 0, 0).x, t.position().y - at(0, 0, 0).y + 8, land.z - at(0, 0, 0).z), land.z);
-            if (land.y - t.position().y > 3) { // the T is under a roof (gallery): land in the open to the west and run in
+            if (land.y - t.position().y > 3) { // the T is under a roof (rock over the T spawn): land in the open to the west and run in
                 land = t.position().add(-14 - i % 3 * 2, 0, (i % 3 - 1) * 3);
                 land = new Vec3(land.x, PassFilm.ground(land.x - at(0, 0, 0).x, t.position().y - at(0, 0, 0).y + 8, land.z - at(0, 0, 0).z), land.z);
             }
