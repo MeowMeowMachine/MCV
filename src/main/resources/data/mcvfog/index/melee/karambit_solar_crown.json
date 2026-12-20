@@ -1,0 +1,45 @@
+{
+ "sort": 0,
+ "name": "item.lrtactical.karambit",
+ "tooltip": "item.lrtactical.karambit.desc",
+ "type": "lrtactical:normal",
+ "base_item": "lrtactical:melee",
+ "data": {
+  "attributes": {
+   "generic.attack_damage": 7,
+   "minecraft:generic.movement_speed": {
+    "amount": 0.02,
+    "operation": "percent"
+   }
+  },
+  "draw_time": 16,
+  "put_away_time": 5,
+  "max_durability": 384,
+  "enchantment_value": 14,
+  "attack": {
+   "attack_left": {
+    "factor": 0.875,
+    "knockback": 0.2,
+    "cooldown": 9,
+    "delay": 0,
+    "hitbox": {
+     "type": "cone",
+     "max_range": 3.5,
+     "max_angle": 90,
+     "exclude_self": true
+    }
+   },
+   "attack_right": {
+    "factor": 1.5,
+    "knockback": 0.3,
+    "cooldown": 20,
+    "delay": 0,
+    "hitbox": {
+     "type": "ray",
+     "max_range": 3.5,
+     "penetration": 0
+    }
+   }
+  }
+ }
+}
