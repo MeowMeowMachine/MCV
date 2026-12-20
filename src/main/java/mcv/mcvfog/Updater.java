@@ -74,9 +74,9 @@ public final class Updater {
         }
         Release r = offer;
         if (r == null) { button = null; return; }
-        String text = label != null ? label : "Update MCV " + current() + " -> " + r.version + (test ? " (test)" : "");
+        String text = label != null ? label : "\u00a7eNew MCV " + r.version + "! Click to update" + (test ? " (test)" : "");
         // Top left is empty on the vanilla title screen; the mods button sits in the centre column.
-        button = Button.builder(Component.literal(text), b -> click()).bounds(4, 4, 200, 20).build();
+        button = Button.builder(Component.literal(text), b -> click()).bounds(4, 4, 220, 20).build();
         button.active = !busy;
         e.addListener(button);
     }
