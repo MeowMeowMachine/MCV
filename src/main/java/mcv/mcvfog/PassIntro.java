@@ -249,6 +249,7 @@ final class PassIntro implements PassFilm.Script {
 
     @Override
     public void play(int c) {
+        if (c % 20 == 0) PassFilm.track(c);
         if (c >= FLY) for (PassFilm.Role r : PassFilm.CAST) if (r.actor != null) r.actor.tempo(Intro.pace((c - FLY) / (float) HOMEWARD));
         shells.removeIf(s -> s.tick(c));
         sounds(c);

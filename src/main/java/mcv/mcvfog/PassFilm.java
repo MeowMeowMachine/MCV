@@ -122,10 +122,35 @@ public final class PassFilm {
         @Override public Type<Status> type() { return TYPE; }
     }
 
+    /** Text track of the intro (PassIntroClient): film clock (-1: off), round length in ticks, side. */
+    record Track(int clock, int round, boolean t) implements CustomPacketPayload {
+        static final Type<Track> TYPE = new Type<>(McvFog.id("pass_track"));
+        static final StreamCodec<ByteBuf, Track> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Track::clock, ByteBufCodecs.VAR_INT, Track::round, ByteBufCodecs.BOOL, Track::t, Track::new);
+        @Override public Type<Track> type() { return TYPE; }
+    }
+
     /** One line in McvFog.registerPayloads. */
     static void register(PayloadRegistrar r) {
         registered = true;
         r.playToClient(Status.TYPE, Status.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.status(p.ticks())));
+        r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.round(), p.t())));
+    }
+
+    /** Clock of the text track to every viewer, with the side (role, else team). Sent now and then: the client counts on by itself. */
+    static void track(int c) {
+        if (!registered || level == null) return;
+        int round = roundTicks(level.getServer());
+        for (ServerPlayer p : viewers()) {
+            Role r = ROLES.get(p.getUUID());
+            PacketDistributor.sendToPlayer(p, new Track(c, round, r != null ? r.t : isT(p)));
+        }
+    }
+
+    /** Round length of the match settings: score #round_time (match/config), else storage mcv:game cfg.round, else 3:30. */
+    static int roundTicks(MinecraftServer server) {
+        int r = Loot.score("mcv.game", "#round_time", 0);
+        if (r <= 0) r = server.getCommandStorage().get(ResourceLocation.fromNamespaceAndPath("mcv", "game")).getCompound("cfg").getInt("round");
+        return r > 0 ? r : 4200;
     }
 
     // ---------------------------------------------------------------- places
@@ -597,6 +622,7 @@ public final class PassFilm {
             LOG.error("mcvfog: end state of {} failed", script.name(), e);
         }
         for (ServerPlayer p : online(server)) back(p, IN.get(p.getUUID()), home);
+        if (script instanceof PassIntro) track(-1);
         if (clock < PassIntro.PING) status(0); // cut short: the line goes; after the ping it stays over the handover
         IN.clear();
         ROLES.clear();
@@ -845,6 +871,9 @@ public final class PassFilm {
                         .then(Commands.literal("test").executes(c -> PassIntro.test(c.getSource(), false))
                                 .then(Commands.literal("ct").executes(c -> PassIntro.test(c.getSource(), false)))
                                 .then(Commands.literal("t").executes(c -> PassIntro.test(c.getSource(), true))))
+                        .then(Commands.literal("text") // only the text track over the normal view, any world
+                                .then(Commands.literal("ct").executes(c -> text(c.getSource(), false)))
+                                .then(Commands.literal("t").executes(c -> text(c.getSource(), true))))
                         .then(Commands.literal("match").executes(c -> PassIntro.match(c.getSource().getServer()) ? 1 : 0))
                         .then(Commands.literal("clear").executes(c -> clearCommand(c.getSource()))))
                 .then(ending("pass_end_a", PassEnding.Kind.A))
@@ -856,6 +885,14 @@ public final class PassFilm {
         return Commands.literal(name)
                 .then(Commands.literal("test").executes(c -> PassEnding.test(c.getSource(), kind)))
                 .then(Commands.literal("reset").executes(c -> clearCommand(c.getSource())));
+    }
+
+    private static int text(CommandSourceStack s, boolean t) {
+        ServerPlayer p = s.getPlayer();
+        if (p == null || on || !registered) return refuse(s);
+        PacketDistributor.sendToPlayer(p, new Track(0, roundTicks(s.getServer()), t));
+        s.sendSuccess(() -> Component.literal("Pass intro text as " + (t ? "T" : "CT") + ", " + PassIntro.END / 20 + " s"), false);
+        return 1;
     }
 
     private static int clearCommand(CommandSourceStack s) {
