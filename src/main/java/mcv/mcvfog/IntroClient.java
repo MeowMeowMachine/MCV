@@ -70,12 +70,11 @@ public final class IntroClient {
 
     private static final Set<ResourceLocation> LAYERS = Set.of(VanillaGuiLayers.CHAT, VanillaGuiLayers.TAB_LIST, VanillaGuiLayers.SUBTITLE_OVERLAY, McvFog.id("skip"));
     private static final ResourceLocation ALT = ResourceLocation.withDefaultNamespace("alt"); // enchanting table, has only letters
-    private static final String STATUS = "MISSION STATUS: ", ACTIVE = "ACTIVE";
     private static final RandomSource DICE = RandomSource.create();
 
     private static boolean on;
     private static boolean free;                                    // flight home: the player has control, only the camera is still on the way
-    private static long began;                                      // ms, start of the flight home: it does not slow down itself
+    private static long began, lastTick;                                      // ms, start of the flight home: it does not slow down itself
     private static float rate, homeYaw;                             // tick rate before the slow motion (0: normal speed), yaw of the body at its start
     private static int clock, silent, dark;                         // dark: ticks left of the fade from black after a skip
     private static List<String> lines = List.of();
@@ -333,6 +332,9 @@ public final class IntroClient {
     public static void onTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (dark > 0) dark--;
+        long now = Util.getMillis();
+        if (mc.isPaused()) began += now - lastTick; // the flight home runs on the wall clock: the pause menu holds it
+        lastTick = now;
         if (!on || mc.isPaused()) return;
         if (++silent > SILENCE || mc.player == null || mc.level != level) {
             stop();
@@ -374,10 +376,8 @@ public final class IntroClient {
     /** Letters of line i that can be read now. */
     private static int decoded(int i) { return Mth.clamp((clock - Intro.TEXT - i * Intro.LINE) * SPEED, 0, lines.get(i).length()); }
 
-    private static int status() { return Mth.clamp((clock - Intro.STATUS) * SPEED, 0, STATUS.length() + ACTIVE.length()); }
-
     private static int decoded() {
-        int n = status();
+        int n = 0;
         for (int i = 0; i < lines.size(); i++) n += decoded(i);
         return n;
     }
@@ -407,6 +407,7 @@ public final class IntroClient {
         GuiGraphics g = e.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
         float part = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (Minecraft.getInstance().isPaused()) return; // no film text over the pause menu
         if (!on) {
             if (dark > 0) g.fill(0, 0, w, h, (int) (255 * Mth.clamp((dark - part) / 10, 0, 1)) << 24);
             return;
@@ -443,9 +444,9 @@ public final class IntroClient {
             if (clock >= Intro.TEXT + i * Intro.LINE) write(g, text(lines.get(i), decoded(i)), w * 0.05F, h * 0.09F + i * size * 14, size, false, 0xFFFFFF, 1);
     }
 
-    /** Mission status over the whole picture: ACTIVE lands on the cut from the flight to the street (with intro_thump), the fade shows the truck. */
+    /** Mission status over the whole picture, last thing before the players play: ACTIVE lands with the whoosh of the flight home (FLY), the fade runs in the flight (about 33 slowed ticks). */
     private static void card(GuiGraphics g, float part) {
-        if (clock >= Intro.STATUS) StatusCard.draw(g, clock - Intro.STATUS + part, (int) ((Intro.DRIFT - Intro.STATUS) / 0.55F), 8, 20);
+        if (clock >= Intro.STATUS) StatusCard.draw(g, clock - Intro.STATUS + part, 20, 8, 14);
     }
 
     // ---------------------------------------------------------------- sound

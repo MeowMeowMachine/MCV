@@ -133,6 +133,7 @@ public final class PassFilm {
     static void register(PayloadRegistrar r) {
         registered = true;
         SiteGlow.register(r); // bomb site outlines of every map
+        PassSmoke.register(r); // black smoke of impacts and wrecks
         r.playToClient(Status.TYPE, Status.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.status(p.ticks())));
         r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.main(), p.t())));
     }
@@ -279,6 +280,9 @@ public final class PassFilm {
         return r;
     }
 
+    /** Side of a viewer in the film: its role, else its team (PassIntro frame 17: per viewer the other team first). */
+    static boolean side(ServerPlayer p) { Role r = ROLES.get(p.getUUID()); return r != null ? r.t : isT(p); }
+
     static boolean isT(ServerPlayer p) { return p.getTeam() != null && p.getTeam().getName().equals("mcv.t"); }
 
     static List<ServerPlayer> players(MinecraftServer server) {
@@ -314,6 +318,8 @@ public final class PassFilm {
         boolean here = running && game.getString("map").equals(KEY);
         if (running != lastRunning) {
             PassEnding.reset(server); // a test before, or the match is over: everything back
+            PassSmoke.clearAll(server); // bodies and wreck smoke of the intro stay for the rounds, not after the match
+            PassBodies.clearAll(server);
             if (!on) unparkAll(server); // the intro of round 1 parks its own
             if (preview) { undoAll(); preview = false; } // state pre was left on
         }
@@ -325,6 +331,8 @@ public final class PassFilm {
             else if (defuse && state == 4 && lastState == 2 && lastTimer <= 20 && Loot.score("mcv.game", "#t_alive") > 0 && ctWon(server)) PassEnding.match(server, PassEnding.Kind.TIME);
             else if (defuse && state == 4 && lastState == 2 && Loot.score("mcv.game", "#won") == 2 && Loot.score("mcv.game", "#ct_alive") == 0
                     && Loot.score("mcv.game", "#t_alive") > 0) PassEnding.match(server, PassEnding.Kind.ELIM); // T killed every CT, no plant (round/win_t)
+            else if (defuse && state == 4 && lastState == 2 && Loot.score("mcv.game", "#won") == 1 && Loot.score("mcv.game", "#t_alive") == 0
+                    && Loot.score("mcv.game", "#ct_alive") > 0) PassEnding.match(server, PassEnding.Kind.CT_ELIM); // CT killed every T, no plant (round/win_ct)
             if (state == 1 && round != resetRound) { // next round: bridge and MLRS are whole again
                 PassEnding.reset(server);
                 resetRound = round;
@@ -888,7 +896,8 @@ public final class PassFilm {
                 .then(ending("pass_end_a", PassEnding.Kind.A))
                 .then(ending("pass_end_b", PassEnding.Kind.B))
                 .then(ending("pass_end_time", PassEnding.Kind.TIME))
-                .then(ending("pass_end_elim", PassEnding.Kind.ELIM))));
+                .then(ending("pass_end_elim", PassEnding.Kind.ELIM))
+                .then(ending("pass_end_ct", PassEnding.Kind.CT_ELIM))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> ending(String name, PassEnding.Kind kind) {
@@ -911,6 +920,8 @@ public final class PassFilm {
             return 0;
         }
         PassEnding.reset(s.getServer());
+        PassSmoke.clearAll(s.getServer());
+        PassBodies.clearAll(s.getServer());
         unparkAll(s.getServer());
         s.sendSuccess(() -> Component.literal("Map 2: vehicles and broken blocks are back to normal"), false);
         return 1;
@@ -922,6 +933,8 @@ public final class PassFilm {
     private static int state(CommandSourceStack s, boolean pre) {
         if (on || Loot.matchRunning() || !placed(s.getServer())) return refuse(s);
         PassEnding.reset(s.getServer());
+        PassSmoke.clearAll(s.getServer());
+        PassBodies.clearAll(s.getServer());
         undoAll();
         unparkAll(s.getServer());
         while (!QUEUE.isEmpty()) blocks(s.getServer()); // back to the placed map first, so the cells below remember the right state

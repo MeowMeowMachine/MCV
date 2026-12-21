@@ -22,7 +22,9 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  * Text track of the map 2 intro, top left like the Duomo intro (IntroClient.titles): place and map briefly, the objective per side, from the
  * radio call a countdown that flies into the top-bar timer at the handover (see number()).
  * And the full-screen card of the map 2 intro: "MISSION STATUS / ACTIVE" (StatusCard, started by PassFilm.Status).
- * Everything else of the film is drawn by IntroClient (camera, sound, slow motion, handover).
+ * Storyboard v3 also: the spyglass picture over the scouts' binocular shots, music 2 silent through the sniper beat (the track runs on), and the
+ * slow motion of that beat (the client ticks at PassIntro.SLOW of its rate while the server clock is in PassIntro.SLOW_FROM..SLOW_TO).
+ * Everything else of the film is drawn by IntroClient (camera, sound, flight home, handover).
  */
 @EventBusSubscriber(modid = McvFog.MODID, value = Dist.CLIENT)
 public final class PassIntroClient {
@@ -35,9 +37,9 @@ public final class PassIntroClient {
 
     /** Ticks of the film. Line: from, to (fade out after), CT text, T text (null: that side sees nothing), sub: centred low like a subtitle. */
     private record Line(int from, int to, String ct, String t, boolean sub) {}
-    private static final int RPG = PassIntro.RPG, RADIO = PassIntro.RADIO, END = PassIntro.END, SPEED = 2, GONE = 10, MOVE = 20;
+    private static final int RPG = PassIntro.HIT, RADIO = PassIntro.RADIO, END = PassIntro.END, SPEED = 2, GONE = 10, MOVE = 20;
     /** The countdown line: its label, the number behind it moves to the top-bar timer in the last MOVE ticks. */
-    private static final int COUNT = RADIO + 25;
+    private static final int COUNT = RADIO + 60;
     /** Lines are wrapped at this many font pixels: with the scale width / 430 that is 45 % of the screen at every GUI scale and aspect. */
     static final int WRAP = 193;
     static final Line[] LINES = {
@@ -46,10 +48,14 @@ public final class PassIntroClient {
             new Line(120, RPG, "OBJECTIVE: CROSS THE MOUNTAINS. LAUNCH THE MISSILE.", "OBJECTIVE: BLOCK THE ESCAPE ROUTE.", false),
             new Line(RPG, END, "OBJECTIVE: PROTECT THE CARRIER AT ALL COSTS.", null, false),
             new Line(RPG, RADIO, null, "OBJECTIVE: DESTROY THE MISSILE CARRIER.", false),
-            new Line(RADIO, RADIO + 70, "RADIO: \"SUPPORT ARRIVING. EXTRACTION EN ROUTE.\"", null, true),
+            new Line(PassIntro.NOW, PassIntro.NOW + 40, "\"Now.\"", "\"Now.\"", true),
+            new Line(RADIO, RADIO + 50, "RADIO: \"Bravo-6, ambush at the pass. We need air.\"", "RADIO: \"Bravo-6, ambush at the pass. We need air.\"", true),
+            new Line(PassIntro.SCOUT_RADIO, PassIntro.SCOUT_RADIO + 34, "\"Sniper. MLRS, west corner.\"", "\"Sniper. MLRS, west corner.\"", true),
+            new Line(PassIntro.LEADER + 2, PassIntro.RUN + 30, "\"Shit. Everything is destroyed. Abort, we go in.\"", "\"Shit. Everything is destroyed. Abort, we go in.\"", true),
+            new Line(PassIntro.GROUP + 15, PassIntro.GROUP + 55, "\"Two A. One B. Go.\"", "\"Two A. One B. Go.\"", true),
             new Line(RADIO, END, null, "IMMOBILIZE THE MISSILE TRUCK.", false),
-            new Line(RADIO + 10, PassIntro.IMPACT, "SUPPORT ARRIVING", null, false),
-            new Line(RADIO + 10, END, null, "KILL ANYONE IN YOUR WAY.", false),
+            new Line(RADIO + 50, PassIntro.IMPACT, "SUPPORT ARRIVING", null, false),
+            new Line(RADIO + 50, END, null, "KILL ANYONE IN YOUR WAY.", false),
             new Line(COUNT, END, "EXTRACTION EN ROUTE", "REINFORCEMENTS ARRIVE IN:", false)};
     private static final ResourceLocation ALT = ResourceLocation.withDefaultNamespace("alt");
     private static final RandomSource DICE = RandomSource.create();
@@ -59,6 +65,7 @@ public final class PassIntroClient {
 
     /** clock -1: the track fades out. */
     static void track(int clock, int mainTicks, boolean t) {
+        slow(clock >= PassIntro.SLOW_FROM && clock < PassIntro.SLOW_TO);
         if (clock < 0) {
             if (base >= 0 && off < 0) off = 0;
             return;
@@ -72,6 +79,8 @@ public final class PassIntroClient {
     }
 
     private static int clock() { return base + ticks; }
+
+    private static long lastTick = System.currentTimeMillis();
 
     /** Film seconds left + the main timer at the handover (buy time), in real time; lands on that timer, rounded up like TopBarClient.clock. */
     private static String countdown() {
@@ -199,6 +208,65 @@ public final class PassIntroClient {
         g.pose().popPose();
     }
 
+    // ---------------------------------------------------------------- sniper beat: slow motion, silent music; binoculars
+
+    private static float normal;                            // tick rate before the slow motion; 0: not slowed
+
+    /** The world at SLOW of its speed (animations, particles, smoke, the client's half of the camera) or back. */
+    private static void slow(boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            normal = 0;
+            return;
+        }
+        var rate = mc.level.tickRateManager();
+        if (on && normal == 0) {
+            normal = rate.tickrate();
+            rate.setTickRate(normal * PassIntro.SLOW);
+        } else if (!on && normal > 0) {
+            rate.setTickRate(normal);
+            normal = 0;
+        }
+    }
+
+    /** Music 2 silent (MUTE..MUTE_TO): its channel at 0 after the sound engine has set the volume of this tick; the next tick sets it again. */
+    private static void mute() {
+        int c = clock();
+        if (base < 0 || c < PassIntro.MUTE || c >= PassIntro.MUTE_TO) return;
+        var engine = ((mcv.mcvfog.mixin.SoundManagerAccess) Minecraft.getInstance().getSoundManager()).mcvfog$engine();
+        var music = McvFog.id("pass_music2");
+        ((mcv.mcvfog.mixin.SoundEngineAccess) engine).mcvfog$playing().forEach((s, ch) -> {
+            if (music.equals(s.getLocation())) ch.execute(a -> a.setVolume(0));
+        });
+    }
+
+    /** Film ticks of the scouts' binocular shots. */
+    private static final int[][] BINOCULARS = {{PassIntro.F03, PassIntro.F04}, {PassIntro.BINO, PassIntro.AIM}, {PassIntro.F15, PassIntro.LEADER}};
+    private static final ResourceLocation SCOPE = ResourceLocation.withDefaultNamespace("textures/misc/spyglass_scope.png");
+
+    /** The vanilla spyglass picture (as Gui.renderSpyglassOverlay at full size): the scope, black round it. */
+    private static void binoculars(GuiGraphics g) {
+        int c = clock();
+        boolean in = false;
+        for (int[] b : BINOCULARS) in |= c >= b[0] && c < b[1];
+        if (base < 0 || !in || !IntroClient.on()) return;
+        int w = g.guiWidth(), h = g.guiHeight(), size = Math.min(w, h), x = (w - size) / 2, y = (h - size) / 2;
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(SCOPE, x, y, -90, 0.0F, 0.0F, size, size, size, size);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        g.fill(0, y + size, w, h, 0xFF000000);
+        g.fill(0, 0, w, y, 0xFF000000);
+        g.fill(0, y, x, y + size, 0xFF000000);
+        g.fill(x + size, y, w, y + size, 0xFF000000);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
+        slow(false);
+        normal = 0;
+        base = -1;
+    }
+
     // ---------------------------------------------------------------- status line
 
     static void status(int ticks) {
@@ -208,13 +276,20 @@ public final class PassIntroClient {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
+        long now = System.currentTimeMillis();
+        if (Minecraft.getInstance().isPaused()) { since += now - lastTick; lastTick = now; return; } // pause menu: the countdown and the film text stop too
+        lastTick = now;
         trackTick();
+        mute();
+        if (normal > 0 && (base < 0 || !IntroClient.on() && clock() > PassIntro.SLOW_TO)) slow(false); // the film stopped in the slow motion
         if (age < 0) return;
         if (++age > decode + STAY + FADE) age = -1;
     }
 
     @SubscribeEvent
     public static void onGui(RenderGuiEvent.Post e) {
+        if (Minecraft.getInstance().isPaused()) return; // the pause menu shows nothing of the film over it
+        binoculars(e.getGuiGraphics());
         drawTrack(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (age >= 0) StatusCard.draw(e.getGuiGraphics(), age + e.getPartialTick().getGameTimeDeltaPartialTick(false), decode, STAY, FADE);
     }

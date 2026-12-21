@@ -39,6 +39,7 @@ public final class Vehicle extends Entity implements GeoEntity {
         MLRS("pass_mlrs", Anim.MLRS_PARTS), MLRS_WRECK("pass_mlrs_wreck", Anim.NO_PARTS),
         CARGO("pass_cargo_truck", Anim.TRUCK_DOORS), CARGO_WRECK("pass_cargo_truck_wreck", Anim.NO_PARTS),
         JET("pass_jet", Anim.JET_PARTS), AC130("pass_ac130", Anim.AC130_PARTS), PARACHUTE("pass_parachute", Anim.NO_PARTS),
+        CHINOOK("pass_chinook", Anim.CHINOOK_PARTS), // map 2: CT reinforcements ending (tools/mcbuild/actors/chinook.py)
         // projectiles: the film moves them with put(at, yaw, pitch) every tick; the client draws their smoke trail (docs/plan_map2/MODELS_ROCKETS.md)
         RPG_ROCKET("pass_rpg_rocket", Anim.NO_PARTS), JET_MISSILE("pass_jet_missile", Anim.NO_PARTS), MLRS_ROCKET("pass_mlrs_rocket", Anim.NO_PARTS), FLARE("pass_flare", Anim.NO_PARTS);
 

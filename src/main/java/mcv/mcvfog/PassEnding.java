@@ -31,15 +31,17 @@ import static mcv.mcvfog.PassFilm.at;
  * B: the bomb breaks the railway pier on B, the deck over B falls into the gorge; the pieces stay until the next round.
  * ELIM: T win by killing every CT, no plant: a living T (the bomb carrier when he lives, else a random one) walks to the MLRS on A,
  * kneels, plants the C4 beside its wheels, walks away; the camera holds on the beeping bomb, then the A ending runs from its blast on.
- * TIME: no plant, time is up (CT win): an AC-130 comes over the north ridge, banks into an orbit and fires its side guns at the living T,
- * paratroopers drop and close in round them, hands up. Nothing stays.
+ * TIME and CT_ELIM (CT win with no plant: time is up, or every T is dead): the same reinforcement film. A Chinook comes in low over the west ridge
+ * into the CT spawn basin, flares and lands, the ramp opens, six soldiers run out; "Reinforcements have arrived."; last shot: the living CTs with the
+ * helicopter behind them. TIME only: the living T are there too, the soldiers close in round them and they raise their hands. Doubles of the
+ * survivors stand on fixed marks at the landing zone (not where the players are). Nothing stays.
  * Blocks: every cell is remembered before it changes (PassFilm, with a file for a crash) and goes back at the next round, the end of the match,
  * the reset command and the next server start.
  */
 final class PassEnding implements PassFilm.Script {
-    enum Kind { A, B, TIME, ELIM }
+    enum Kind { A, B, TIME, ELIM, CT_ELIM }
 
-    static final int LENGTH_A = 140, LENGTH_B = 140, LENGTH_TIME = 180, LENGTH_ELIM = 180;
+    static final int LENGTH_A = 140, LENGTH_B = 140, LENGTH_TIME = 120, LENGTH_ELIM = 180, LENGTH_CT = 120; // short: a round won by time or kills needs no long film
     // ELIM: walk in, kneel, the bomb is down, stand up and away, close on the bomb, blast (= A_BLAST of the A ending; A runs on from there)
     static final int E_KNEEL = 24, E_BOMB = 34, E_UP = 42, E_CLOSE = 46, E_BOOM = 70;
     static final double[] GROUND_E0 = {279.5, 52, 171.5}, GROUND_E1 = {284.5, 52, 168.5}, GROUND_E2 = {273.5, 52, 173.5};
@@ -60,25 +62,33 @@ final class PassEnding implements PassFilm.Script {
     static final int[] PIER = {283, 287, 246, 250, 31, 78}, DECK = {281, 289, 232, 263, 64, 86}, KEEP_B = {280, 290, 230, 265, 24, 88};
     static final int DECK_MID = 248;
     private static final double[] PIER_FOOT = {285.5, 33, 248.5}, PIER_MID = {285.5, 55, 248.5};
-    // TIME
-    static final int T_BANK = 40, T_GUNS = 52, T_GROUND = 80, T_DROP = 104, T_CHUTES = 120, T_LAND = 154, T_HANDS = 164;
-    static final double[] CAM_T1 = {362, 49, 207}, CAM_T1B = {364, 49.4, 207}, CAM_T2 = {362, 112, 150}, CAM_T2B = {352, 114, 152};
-    /** AC-130 way: in over the north ridge, then the orbit round the T spawn and Mid. */
-    private static final double[][] ORBIT = {{450, 135, 135}, {400, 132, 136}, {330, 130, 135}, {276, 128, 160}, {261, 128, 217}, {295, 130, 266}};
-    /** Paratroopers: one skin field each (textures value, "" = Steve). */
-    static final String[] SKINS = {"", "", "", "", "", "", "", "", ""};
-    /** AC-130 guns, rest pose (left, up, front) from INTERFACE.md, and the bank of orbit_left. */
-    private static final double[][] MUZZLES = {{2.14, -0.36, 3.88}, {2.45, -0.41, -2.12}, {2.82, -0.41, -3.0}};
-    private static final double BANK = Math.toRadians(25);
+    // TIME and CT_ELIM: the Chinook (local coordinates, docs/plan_map2/ANCHORS.md "Reinforcement ending"). Cuts, ramp, soldiers out, text, hands up.
+    static final int H_CUT2 = 36, H_RAMP = 46, H_LAND = 60, H_OUT = 60, H_FINAL = 78, H_TEXT = 82, H_HANDS = 86;
+    /** Flight: tick, x, y, z, pitch (nose down +). Over the west ridge, drop into the basin past the rock at x 208..210, flare, touch down.
+     * Rotors and body clear the rock on every half tick (checked on the schematic; front = east, yaw -90). */
+    private static final double[][] HELI = {{0, 140, 126, 209, 10}, {16, 186, 110, 209, 10}, {30, 212, 98, 209, 4}, {40, 221, 84, 209, -8},
+            {48, 224.6, 66, 209, -14}, {54, 225.8, 54.5, 209, -6}, {60, 226, 52, 209, 0}};
+    private static final float HELI_YAW = -90;
+    static final double[] CAM_H1 = {242.5, 54.2, 209.5}, CAM_H1B = {241.8, 54.4, 209.2}, CAM_H2 = {213.5, 53.4, 199.5}, CAM_H2B = {214.5, 53.3, 200.2},
+            CAM_H3 = {244.5, 53.9, 211.5}, CAM_H3B = {243.6, 53.8, 211.3}, LOOK_H3 = {228, 55.5, 211}, LAND_H = {226, 52, 209};
+    /** Living CTs (at most 5) and, in TIME, living T (at most 3); the soldiers' last places (CT_ELIM: guard both sides; TIME: round the T). */
+    static final double[][] GROUND_C = {{238.5, 52, 204.5}, {238.5, 52, 212.5}, {239.5, 52, 206.5}, {239.5, 52, 214.5}, {237.5, 52, 216.5}};
+    static final double[][] GROUND_T = {{229.5, 52, 220.5}, {231.5, 52, 219.5}, {227.5, 52, 219.5}};
+    static final double[][] GROUND_S = {{228.5, 52, 202.5}, {228.5, 52, 216.5}, {231.5, 52, 201.5}, {231.5, 52, 217.5}, {225.5, 52, 201.5}, {225.5, 52, 217.5}};
+    static final double[][] GROUND_R = {{225.5, 52, 218.5}, {228.5, 52, 217.5}, {225.5, 52, 221.5}, {233.5, 52, 217.5}, {231.5, 52, 222.5}, {234.5, 52, 221.5}};
+    /** Round the heli from the ramp: south (even soldiers) and north (odd). */
+    private static final double[] VIA_S = {219.5, 52, 203.5}, VIA_N = {219.5, 52, 214.5};
+    /** Soldiers: one skin field each (textures value, "" = Steve). */
+    static final String[] SKINS = {"", "", "", "", "", ""};
+    static final String TEXT = "Reinforcements have arrived.";
 
     private static final Set<Long> MINE = new HashSet<>();          // cells the endings changed (the intro has its own)
     private static boolean wreckA;
 
     private final Kind kind;
     private final RandomSource rng = RandomSource.create();
-    private Vehicle mlrs, plane;
-    private final List<Actor> ts = new ArrayList<>(), troops = new ArrayList<>();
-    private final List<Vehicle> chutes = new ArrayList<>();
+    private Vehicle mlrs, heli;
+    private final List<Actor> ts = new ArrayList<>(), cts = new ArrayList<>(), troops = new ArrayList<>();
     private final List<PassIntro.Shell> shells = new ArrayList<>();
     private int round;
 
@@ -91,8 +101,8 @@ final class PassEnding implements PassFilm.Script {
         PassEnding e = new PassEnding(kind);
         e.round = Loot.score("mcv.game", "#round");
         if (!PassFilm.begin(server, e, null)) return;
-        if (kind == Kind.TIME) for (ServerPlayer p : PassFilm.players(server))
-            if (PassFilm.isT(p) && p.isAlive() && !p.isSpectator()) PassFilm.role(p, true, 0);
+        if (kind == Kind.TIME || kind == Kind.CT_ELIM) for (ServerPlayer p : PassFilm.players(server)) // the survivors of both sides
+            if (p.isAlive() && !p.isSpectator()) PassFilm.role(p, PassFilm.isT(p), 0);
         if (kind == Kind.ELIM) { // the planter: the bomb carrier among the living T, else a random living T
             List<ServerPlayer> living = PassFilm.players(server).stream().filter(p -> PassFilm.isT(p) && p.isAlive() && !p.isSpectator()).toList();
             ServerPlayer pick = living.stream().filter(p -> p.getInventory().hasAnyMatching(i -> i.is(McvFog.C4.get()))).findFirst()
@@ -106,13 +116,13 @@ final class PassEnding implements PassFilm.Script {
         if (p == null || Loot.matchRunning() || PassFilm.on() || !p.isAlive() || p.isSpectator()) return PassFilm.refuse(s);
         PassEnding e = new PassEnding(kind);
         if (!PassFilm.begin(p.server, e, p)) return PassFilm.refuse(s);
-        PassFilm.role(p, true, 0); // TIME: the tester stands as the living T in the T spawn, with two more doubles
+        PassFilm.role(p, kind != Kind.CT_ELIM, 0); // TIME: the tester is the living T (three doubles, two NPC CTs); CT_ELIM: the living CT (three doubles)
         s.sendSuccess(() -> Component.literal("Pass ending " + kind.name() + ": test. Reset: /mcv cinematic pass_end_a reset"), false);
         return 1;
     }
 
     @Override public String name() { return "pass_end_" + kind.name().toLowerCase(); }
-    @Override public int length() { return switch (kind) { case A -> LENGTH_A; case B -> LENGTH_B; case TIME -> LENGTH_TIME; case ELIM -> LENGTH_ELIM; }; }
+    @Override public int length() { return switch (kind) { case A -> LENGTH_A; case B -> LENGTH_B; case TIME -> LENGTH_TIME; case ELIM -> LENGTH_ELIM; case CT_ELIM -> LENGTH_CT; }; }
     @Override public int load() { return 12; }                      // the post phase of the round is 200 ticks: wait + length + 1 <= 200
     @Override public boolean valid() { return Loot.score("mcv.game", "#state") >= 4 && Loot.score("mcv.game", "#round") == round; }
 
@@ -122,7 +132,7 @@ final class PassEnding implements PassFilm.Script {
             case A -> new double[][][]{{CAM_A1, PassIntro.GROUND_MLRS}, {CAM_A3, PassIntro.GROUND_MLRS}};
             case B -> new double[][][]{{CAM_B1, LOOK_B1}, {CAM_B3, LOOK_B3}};
             case ELIM -> new double[][][]{{CAM_E1, PassIntro.GROUND_MLRS}, {CAM_E2, BOMB_E}, {CAM_A1, PassIntro.GROUND_MLRS}, {CAM_A3, PassIntro.GROUND_MLRS}};
-            case TIME -> new double[][][]{{CAM_T1, ORBIT[0]}, {CAM_T2, {300, 60, 190}}, {CAM_T1, {375, 46, 200}}, {{330, 60, 215}, {375, 46, 200}}};
+            case TIME, CT_ELIM -> new double[][][]{{CAM_H1, {HELI[0][1], HELI[0][2], HELI[0][3]}}, {CAM_H2, LAND_H}, {CAM_H3, LOOK_H3}};
         };
         List<Vec3[]> v = new ArrayList<>();
         for (double[][] p : pairs) v.add(new Vec3[]{new Vec3(p[0][0], p[0][1], p[0][2]), new Vec3(p[1][0], p[1][1], p[1][2])});
@@ -130,8 +140,6 @@ final class PassEnding implements PassFilm.Script {
     }
 
     private static Vec3 w(double[] p) { return at(p[0], p[1], p[2]); }
-
-    private static Vec3 floor(double x, double z) { Vec3 l = at(x, 0, z); return new Vec3(l.x, PassFilm.ground(x, 49, z), l.z); }
 
     // ---------------------------------------------------------------- cast
 
@@ -152,19 +160,21 @@ final class PassEnding implements PassFilm.Script {
                 fallen = 0;
                 for (int x = KEEP_B[0]; x <= KEEP_B[1]; x++) for (int z = KEEP_B[2]; z <= KEEP_B[3]; z++) for (int y = KEEP_B[4]; y <= KEEP_B[5]; y++) keep(x, y, z);
             }
-            case TIME -> {
+            case TIME, CT_ELIM -> {
                 List<PassFilm.Role> living = new ArrayList<>(PassFilm.CAST);
-                if (PassFilm.testing()) { // the tester and two more doubles in the T spawn, west of the rock overhang
-                    PassFilm.Role me = living.getFirst();
-                    for (double[] p : new double[][]{{372, 46, 198}, {375, 46, 202}, {378, 46, 206}}) ts.add(PassFilm.twin(me.skin, floor(p[0], p[2]), 90).play("kneel_steady"));
-                } else for (PassFilm.Role r : living) ts.add(PassFilm.twin(r.skin, r.skin.position(), r.skin.getYRot()).play("idle"));
-                if (ts.isEmpty()) ts.add(PassFilm.npc(39, "", floor(372, 198), 90).hold(PassFilm.gun("tacz:ak47")).play("kneel_steady"));
-                List<Vec3> orbit = new ArrayList<>();
-                for (double[] p : ORBIT) orbit.add(w(p));
-                plane = PassFilm.vehicle(Vehicle.Type.AC130.id, orbit.getFirst(), 90);
-                if (plane != null) {
-                    plane.drive(orbit, LENGTH_TIME + 10, false, false);
-                    PassFilm.sound("pass_ac130_engine", plane, LENGTH_TIME, true); // TODO hook: no prop-plane engine in the pack (report)
+                for (PassFilm.Role r : living) { // doubles on the marks, watching the heli come in (west); more than there are marks: not shown
+                    double[][] marks = r.t ? GROUND_T : GROUND_C;
+                    List<Actor> side = r.t ? ts : cts;
+                    int n = PassFilm.testing() ? 3 : 1;
+                    for (int i = 0; i < n && side.size() < marks.length; i++) side.add(PassFilm.twin(r.skin, ground(marks[side.size()]), 90).play("idle"));
+                }
+                if (kind == Kind.TIME && cts.isEmpty()) // test: two Steve CTs
+                    for (int i = 0; i < 2; i++) cts.add(PassFilm.npc(46 + i, "", ground(GROUND_C[i]), 90).hold(PassFilm.gun("tacz:m4a1")).play("idle"));
+                if (kind == Kind.TIME && ts.isEmpty()) ts.add(PassFilm.npc(39, "", ground(GROUND_T[0]), 90).hold(PassFilm.gun("tacz:ak47")).play("idle"));
+                heli = PassFilm.vehicle(Vehicle.Type.CHINOOK.id, heliAt(0), HELI_YAW);
+                if (heli != null) {
+                    heli.play("drive");
+                    PassFilm.sound("pass_chinook_rotor", heli, LENGTH_CT, true); // a real CH-47 (CREDITS_pass.txt): loudest 2-3.5 s in, at the flare and touchdown
                 }
             }
         }
@@ -186,7 +196,7 @@ final class PassEnding implements PassFilm.Script {
         switch (kind) {
             case A -> a(c);
             case B -> b(c);
-            case TIME -> time(c);
+            case TIME, CT_ELIM -> reinforce(c);
             case ELIM -> elim(c);
         }
     }
@@ -363,103 +373,88 @@ final class PassEnding implements PassFilm.Script {
         }
     }
 
-    private void time(int c) {
+    /** TIME and CT_ELIM: the Chinook lands in the CT spawn basin, soldiers run out of the ramp. */
+    private void reinforce(int c) {
+        if (heli != null && c <= H_LAND) heli.put(heliAt(c), HELI_YAW, (float) spline(c, 4));
         switch (c) {
             case 0 -> {
-                if (plane != null) PassFilm.follow(CAM_T1, CAM_T1B, plane, 58, T_BANK, 0, 0);
-                else PassFilm.shot(CAM_T1, CAM_T1B, ORBIT[0], 58, T_BANK, 0, 0);
+                if (heli != null) PassFilm.follow(CAM_H1, CAM_H1B, heli, 62, H_CUT2, 0, 0);
+                else PassFilm.shot(CAM_H1, CAM_H1B, LAND_H, 62, H_CUT2, 0, 0);
             }
-            case T_BANK -> {
-                if (plane != null) {
-                    plane.play("bank_left");
-                    PassFilm.follow(CAM_T2, CAM_T2B, plane, 50, T_GROUND - T_BANK, 0, 0);
-                } else PassFilm.shot(CAM_T2, CAM_T2B, ORBIT[2], 50, T_GROUND - T_BANK, 0, 0);
+            case H_CUT2 -> {
+                if (heli != null) PassFilm.follow(CAM_H2, CAM_H2B, heli, 66, H_FINAL - H_CUT2, 0.3F, 0);
+                else PassFilm.shot(CAM_H2, CAM_H2B, LAND_H, 66, H_FINAL - H_CUT2, 0.3F, 0);
             }
-            case T_GUNS -> { if (plane != null) plane.play("fire_guns"); }
-            case T_GROUND -> PassFilm.shot(new double[]{tsAt().x - at(0, 0, 0).x - 14, tsAt().y - at(0, 0, 0).y + 2, tsAt().z - at(0, 0, 0).z + 10},
-                    new double[]{tsAt().x - at(0, 0, 0).x - 13, tsAt().y - at(0, 0, 0).y + 2.3, tsAt().z - at(0, 0, 0).z + 10.5},
-                    local(tsAt().add(0, 1, 0)), 62, T_CHUTES - T_GROUND, 0.6F, 0);
-            case T_GROUND + 6 -> { // T dive for cover
-                for (Actor a : ts) a.moveTo(a.position().add(rng.nextGaussian() * 2, 0, rng.nextGaussian() * 2), 10).play("run").then("kneel_steady");
+            case H_RAMP -> { if (heli != null) heli.play("ramp_open"); }
+            case H_LAND -> {
+                if (heli != null) heli.play("idle_engine");
+                PassFilm.sound("pass_rumble", 0, false, 3);
+                PassFilm.shake(0.4F, 10);
             }
-            case T_DROP -> drop();
-            case T_CHUTES -> PassFilm.shot(new double[]{tsAt().x - at(0, 0, 0).x + 12, tsAt().y - at(0, 0, 0).y + 3, tsAt().z - at(0, 0, 0).z + 12},
-                    new double[]{tsAt().x - at(0, 0, 0).x + 10, tsAt().y - at(0, 0, 0).y + 2.5, tsAt().z - at(0, 0, 0).z + 10},
-                    local(tsAt().add(0, 8, 0)), 70, LENGTH_TIME - T_CHUTES, 0, 0);
-            case T_LAND -> {
-                for (Vehicle v : chutes) v.play("collapse");
-                for (int i = 0; i < troops.size(); i++) {
-                    Actor a = troops.get(i);
-                    Actor t = ts.get(i % ts.size());
-                    double ang = i * 2.4;
-                    Vec3 to = t.position().add(Math.cos(ang) * 3.5, 0, Math.sin(ang) * 3.5);
-                    to = new Vec3(to.x, PassFilm.ground(to.x - at(0, 0, 0).x, t.position().y - at(0, 0, 0).y + 3, to.z - at(0, 0, 0).z), to.z);
-                    a.moveTo(to, 12).play("run").then("stand_aim");
-                    a.face(PassFilm.yaw(to, t.position()));
-                }
+            case H_FINAL -> {
+                PassFilm.shot(CAM_H3, CAM_H3B, LOOK_H3, 64, LENGTH_CT - H_FINAL, 0, 0);
+                Vec3 cam = w(CAM_H3);
+                for (Actor a : cts) a.turn(PassFilm.yaw(a.position(), cam)); // the survivors face the camera, the heli behind them
+                for (Actor a : ts) a.turn(PassFilm.yaw(a.position(), cam));
             }
-            case T_HANDS -> { for (Actor a : ts) a.play("arms_wide"); }
+            case H_TEXT -> text();
+            case H_HANDS -> {
+                for (Actor a : ts) a.hold(net.minecraft.world.item.ItemStack.EMPTY).play("arms_wide");
+            }
             default -> {}
         }
-        // side guns: tracers walk over the ground round the T, snow and dust where they hit; never on them
-        if (plane != null && c >= T_GUNS && c < T_DROP + 10) {
-            if (c % 2 == 0) {
-                int gun = c % 6 == 0 ? 2 : c % 4 == 0 ? 1 : 0;
-                Vec3 muzzle = muzzle(gun);
-                Vec3 t = tsAt();
-                double sweep = (c - T_GUNS) / (double) (T_DROP + 10 - T_GUNS);
-                Vec3 hit = t.add(Mth.lerp(sweep, -22, 10) + rng.nextGaussian() * 2, 0, 6 + rng.nextGaussian() * 3);
-                hit = new Vec3(hit.x, PassFilm.ground(hit.x - at(0, 0, 0).x, t.y - at(0, 0, 0).y + 6, hit.z - at(0, 0, 0).z), hit.z);
-                PassIntro.tracer(muzzle, hit);
-                PassFilm.fx(ParticleTypes.FLASH, muzzle, 1, 0, 0);
-                PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), hit, 14, 0.4, 0.3);
-                PassFilm.fx(ParticleTypes.POOF, hit, 4, 0.5, 0.05);
-                if (gun == 2) {
-                    PassIntro.boom(hit, 0.8F, 4);
-                    PassFilm.sound("ult_impact", hit);
-                }
-                if (c % 8 == 0) PassFilm.sound("pass_ac130_guns", plane, 0, false); // TODO hook: no autocannon in the pack (report)
-            }
+        if (c >= H_OUT && c < H_OUT + 3 * SKINS.length && (c - H_OUT) % 3 == 0) out((c - H_OUT) / 3);
+        // downwash: snow and dust thrown up round the landing place while it comes down
+        if (c >= H_LAND - 12 && c < H_LAND + 16 && c % 2 == 0) {
+            Vec3 at = w(LAND_H);
+            PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), at.add(0, 0.3, 0), 24, 5, 0.25);
+            PassFilm.fx(ParticleTypes.POOF, at.add(rng.nextGaussian() * 4, 0.3, rng.nextGaussian() * 4), 6, 2, 0.08);
         }
     }
 
-    /** World place of a gun of the banked plane (anchors are rest pose: rolled 25 deg, left wing down). */
-    private Vec3 muzzle(int i) {
-        double[] m = MUZZLES[i];
-        double left = m[0] * Math.cos(BANK) + m[1] * Math.sin(BANK), up = m[1] * Math.cos(BANK) - m[0] * Math.sin(BANK), front = m[2];
-        float r = plane.getYRot() * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r);
-        return new Vec3(plane.getX() + left * cos - front * sin, plane.getY() + up, plane.getZ() + left * sin + front * cos);
+    /** Soldier i comes out of the dark hold, down the ramp and round the heli to his place (CT_ELIM: guard, TIME: round the T). */
+    private void out(int i) {
+        if (heli == null) return;
+        boolean time = kind == Kind.TIME;
+        Vec3 to = ground((time ? GROUND_R : GROUND_S)[i]);
+        Vec3 via = ground(time ? VIA_N : i % 2 == 0 ? VIA_S : VIA_N);
+        Actor a = PassFilm.npc(40 + i, SKINS[i], heli.anchor("hold"), HELI_YAW + 180).hold(PassFilm.gun("tacz:m4a1"));
+        a.moveAlong(List.of(heli.anchor("ramp"), via, to), 34 - i % 3 * 2).play("run").then(time ? "stand_aim" : "kneel_aim");
+        Vec3 look = time && !ts.isEmpty() ? ts.get(i % ts.size()).position() : to.add(10, 0, 0); // TIME: at the T; else out to the east
+        a.face(PassFilm.yaw(to, look));
+        troops.add(a);
     }
 
-    private Vec3 tsAt() { return ts.isEmpty() ? floor(375, 202) : ts.getFirst().position(); }
+    /** One line of text in the last shot, in front of its camera (a text display: titles are hidden in a film). */
+    private void text() {
+        Vec3 cam = w(CAM_H3B), dir = w(LOOK_H3).subtract(cam).normalize();
+        Vec3 at = cam.add(dir.scale(4)).add(0, -0.85, 0);
+        PassFilm.prop("text_display", "{text:'\"" + TEXT + "\"',billboard:\"center\",background:1073741824,shadow:1b,line_width:400,"
+                + "brightness:{sky:15,block:15},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.6f,0.6f,0.6f]}}", at, 0, 0);
+    }
 
-    private static double[] local(Vec3 w) { Vec3 o = at(0, 0, 0); return new double[]{w.x - o.x, w.y - o.y, w.z - o.z}; }
+    /** Heli place at tick c (world). */
+    private static Vec3 heliAt(int c) { return at(spline(c, 1), spline(c, 2), spline(c, 3)); }
 
-    /** Three paratroopers per living T (at most 9), high above them; chutes open at once and they come down. */
-    private void drop() {
-        int n = Math.min(SKINS.length, Math.max(3, ts.size() * 3));
-        for (int i = 0; i < n; i++) {
-            Actor t = ts.get(i % ts.size());
-            double ang = i * 2.4 + 0.5, r = 7 + i % 3 * 2.5;
-            Vec3 land = t.position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-            land = new Vec3(land.x, PassFilm.ground(land.x - at(0, 0, 0).x, t.position().y - at(0, 0, 0).y + 8, land.z - at(0, 0, 0).z), land.z);
-            if (land.y - t.position().y > 3) { // the T is under a roof (rock over the T spawn): land in the open to the west and run in
-                land = t.position().add(-14 - i % 3 * 2, 0, (i % 3 - 1) * 3);
-                land = new Vec3(land.x, PassFilm.ground(land.x - at(0, 0, 0).x, t.position().y - at(0, 0, 0).y + 8, land.z - at(0, 0, 0).z), land.z);
-            }
-            Vec3 high = land.add(-3, 34 + i % 3 * 3, 2);
-            float yaw = PassFilm.yaw(land, t.position());
-            Actor a = PassFilm.npc(40 + i, SKINS[i], high, yaw).hold(PassFilm.gun("tacz:m4a1"));
-            a.moveTo(land, T_LAND - T_DROP - i % 3).play("idle");
-            troops.add(a);
-            Vehicle c = PassFilm.vehicle(Vehicle.Type.PARACHUTE.id, high, yaw);
-            if (c != null) {
-                c.drive(List.of(high, land), T_LAND - T_DROP - i % 3, false, false);
-                c.play("deploy");
-                chutes.add(c);
-            }
+    /** Column k of HELI at tick c: monotone cubic (Fritsch-Carlson), so the flight never overshoots a key (no dip into the rock, no bounce). */
+    static double spline(double c, int k) {
+        int n = HELI.length;
+        if (c <= HELI[0][0]) return HELI[0][k];
+        if (c >= HELI[n - 1][0]) return HELI[n - 1][k];
+        double[] d = new double[n - 1], m = new double[n];
+        for (int i = 0; i < n - 1; i++) d[i] = (HELI[i + 1][k] - HELI[i][k]) / (HELI[i + 1][0] - HELI[i][0]);
+        m[0] = d[0];
+        m[n - 1] = d[n - 2];
+        for (int i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+        for (int i = 0; i < n - 1; i++) {
+            if (d[i] == 0) { m[i] = m[i + 1] = 0; continue; }
+            double a = m[i] / d[i], b = m[i + 1] / d[i], q = a * a + b * b;
+            if (q > 9) { double t = 3 / Math.sqrt(q); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
         }
-        PassFilm.sound("pass_chute", tsAt().add(0, 30, 0)); // canvas: a real vanilla sound, alias in the report
+        int i = 0;
+        while (HELI[i + 1][0] < c) i++;
+        double h = HELI[i + 1][0] - HELI[i][0], u = (c - HELI[i][0]) / h;
+        return (2 * u * u * u - 3 * u * u + 1) * HELI[i][k] + (u * u * u - 2 * u * u + u) * h * m[i] + (-2 * u * u * u + 3 * u * u) * HELI[i + 1][k] + (u * u * u - u * u) * h * m[i + 1];
     }
 
     // ---------------------------------------------------------------- end and the next round
@@ -481,8 +476,8 @@ final class PassEnding implements PassFilm.Script {
             land(Integer.MAX_VALUE);
         }
         ts.clear();
+        cts.clear();
         troops.clear();
-        chutes.clear();
     }
 
     /** Every tick: smoke over the wreck of A while it stands. */

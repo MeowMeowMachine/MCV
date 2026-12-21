@@ -51,7 +51,7 @@ final class ActorsClient {
             e.registerEntityRenderer(Actors.ACTOR.get(), ActorRenderer::new);
             e.registerEntityRenderer(Actors.TRUCK.get(), VehicleRenderer::new);
             e.registerEntityRenderer(Actors.VAN.get(), VehicleRenderer::new);
-            for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE,
+            for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE, Actors.CHINOOK,
                     Actors.RPG_ROCKET, Actors.JET_MISSILE, Actors.MLRS_ROCKET, Actors.FLARE)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
         });
     }

@@ -87,7 +87,7 @@ public final class UltimateFx {
                     UltimateFxWorld.impact(fx.x(), fx.y(), fx.z(), fx.a());
                     float near = near(Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(fx.x(), fx.y(), fx.z())), fx.a());
                     if (near > 0) flash(0xFFF6E0, 0.9F * near, 500 + (int) (900 * near));
-                    if (near > 0.45F && now - deafSince > 6000) { // not again for every shell of the barrage
+                    if (near > 0.45F && fx.b() == 0 && now - deafSince > 6000) { // b 1: a film's blast, no ring // not again for every shell of the barrage
                         deafSince = now;
                         later(4, () -> ui("ult_ring"));
                     }

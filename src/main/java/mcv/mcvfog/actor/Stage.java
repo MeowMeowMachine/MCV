@@ -87,6 +87,12 @@ public final class Stage {
         });
     }
 
+    /** This actor stays when clear() comes: a body of map 2 (PassBodies), which takes care of it from now on. */
+    public static Actor keep(Actor a) {
+        CAST.remove(a);
+        return a;
+    }
+
     /** Takes all actors and vehicles away that are not parked and forgets all cues. Also done when the server stops. */
     public static void clear() {
         CAST.forEach(Entity::discard);

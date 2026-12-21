@@ -34,11 +34,12 @@ final class Anim {
     /** Over and over. All others run once. */
     static final Set<String> LOOPS = Set.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "drive", "idle_engine",
             "look_around", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4",
-            "orbit_left", "fire_guns", "sway");   // map 2: AC-130 orbit and guns, parachute
+            "orbit_left", "fire_guns", "sway",   // map 2: AC-130 orbit and guns, parachute
+            "dead");                              // map 2 bodies (PassBodies): lying still
 
     /** Actor, whole body. */
     static final List<String> BASE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "point_at_map",
-            "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute");
+            "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute", "fall_dead", "dead");
     /** Actor, small movements of the upper body and head on top of the base. */
     static final List<String> OVERLAY = List.of("look_around", "nod", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4");
     /** Base animations that also exist as name_free: nothing in the hands. Same legs, same length. */
@@ -53,6 +54,7 @@ final class Anim {
     static final List<String> JET_PARTS = List.of("missile_release");
     static final List<String> NO_PARTS = List.of();
     static final List<String> AC130_PARTS = List.of("ramp_open", "fire_guns");
+    static final List<String> CHINOOK_PARTS = List.of("ramp_open");
     static final List<String> VAN_DOORS = List.of("side_door_open", "side_door_close", "back_doors_open", "back_doors_close");
 
     /** Ticks of every animation of a model, from the file in the jar: the server needs them as well. */
@@ -76,8 +78,8 @@ final class Anim {
         }
     }
 
-    /** Ticks in which the pose before turns into the new one. The jump must not wait: the actor leaves the ground at tick 5. */
-    private static int blend(String name, int normal) { return name.equals("jump_down") ? 2 : normal; }
+    /** Ticks in which the pose before turns into the new one. The jump must not wait: the actor leaves the ground at tick 5. A death falls at once. */
+    private static int blend(String name, int normal) { return name.equals("jump_down") || name.equals("fall_dead") ? 2 : normal; }
 
     /** Client: this animation was ordered just now, not long before the entity came into sight. */
     static boolean fresh(String order, String name, long time) {

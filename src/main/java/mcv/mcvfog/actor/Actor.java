@@ -414,7 +414,7 @@ public final class Actor extends LivingEntity implements GeoEntity {
     }
 
     /** Player this double belongs to, null until the data is here. */
-    GameProfile profile() {
+    public GameProfile profile() {
         if (profile == null && !entityData.get(PROFILE).isEmpty())
             profile = ResolvableProfile.CODEC.parse(NbtOps.INSTANCE, entityData.get(PROFILE)).result().map(ResolvableProfile::gameProfile).orElse(null);
         return profile;

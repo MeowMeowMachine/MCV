@@ -443,5 +443,6 @@
   "pass_jet": {"sounds": [{"name": "mcvfog:pass_jet"}]},
   "pass_missile": {"sounds": [{"name": "mcvfog:pass_missile"}]},
   "pass_ac130_engine": {"sounds": [{"name": "mcvfog:pass_ac130_engine"}]},
-  "pass_ac130_guns": {"sounds": [{"name": "mcvfog:pass_ac130_guns"}]}
+  "pass_ac130_guns": {"sounds": [{"name": "mcvfog:pass_ac130_guns"}]},
+  "pass_chinook_rotor": {"sounds": [{"name": "mcvfog:pass_chinook_rotor"}]}
 }

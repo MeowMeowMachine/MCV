@@ -73,7 +73,7 @@ public final class Intro {
     private static final Logger LOG = LogUtils.getLogger();
 
     // Ticks. tools/mcbuild/intro_timeline.py reads these numbers and checks them against the routes: run it after a change.
-    static final int TEXT = 45, LINE = 15, STATUS = 125;            // first line of text, from line to line, mission status (drawn by the client)
+    static final int TEXT = 45, LINE = 15, STATUS = 875;            // first line of text, from line to line, full-screen mission status (END - 45: the last thing before the players play, StatusCard)
     static final int DRIFT = 160, INSIDE = 228, HIDEOUT = 292, KNIFE = 328, BAG = 374, VAN = 402, VAN_OUT = 464, TRUCK = 626, TRUCK_OUT = 708, GO = 856, FLY = 884, END = 920; // END: the doubles have come to a stand, real players take over and the buy phase begins. The flight home goes on after it, on the clients alone
     private static final int HOMEWARD = 60;                         // length of the flight home in slow motion; from END on the player can already play (IntroClient)
     private static final float SLOW = 0.3F;                         // slowest speed of the world in it
@@ -124,7 +124,7 @@ public final class Intro {
             new Cue(0, "intro_music", -1, true, ' ', CUT),
             new Cue(0, "intro_wind", END + 100, true, ' ', SOFT), // quieter under a roof: IntroClient
             new Cue(4, "intro_title", DRIFT + 10, false, ' ', 50),
-            new Cue(STATUS, "intro_status", DRIFT - STATUS + 10, false, ' ', 20),
+            new Cue(STATUS, "intro_status", 45, false, ' ', 20),
             // one siren from the first metre of the truck until it stands, over all cuts: far away it is only faint (IntroClient). 608 ticks
             new Cue(STREET, "intro_siren", TRUCK_STOP + 30 - STREET, true, 't', 30),
             // street, seen from outside, then from the benches
