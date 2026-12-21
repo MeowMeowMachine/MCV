@@ -79,7 +79,7 @@ final class PassEnding implements PassFilm.Script {
     /** Round the heli from the ramp: south (even soldiers) and north (odd). */
     private static final double[] VIA_S = {219.5, 52, 203.5}, VIA_N = {219.5, 52, 214.5};
     /** Soldiers: one skin field each (textures value, "" = Steve). */
-    static final String[] SKINS = {PassSkins.get(19), PassSkins.get(5), PassSkins.get(7), PassSkins.get(15), PassSkins.get(17), PassSkins.get(3)};
+    static final String[] SKINS = {PassSkins.ct(16), PassSkins.ct(17), PassSkins.ct(18), PassSkins.ct(19), PassSkins.ct(20), PassSkins.ct(21)};
     static final String TEXT = "Reinforcements have arrived.";
 
     private static final Set<Long> MINE = new HashSet<>();          // cells the endings changed (the intro has its own)
@@ -149,7 +149,7 @@ final class PassEnding implements PassFilm.Script {
             case A, ELIM -> {
                 if (kind == Kind.ELIM) {
                     PassFilm.Role r = PassFilm.CAST.isEmpty() ? null : PassFilm.CAST.getFirst();
-                    planter = r != null ? PassFilm.twin(r.skin, ground(GROUND_E0), -150) : PassFilm.npc(38, PassSkins.get(0), ground(GROUND_E0), -150);
+                    planter = r != null ? PassFilm.twin(r.skin, ground(GROUND_E0), -150) : PassFilm.npc(38, PassSkins.t(16), ground(GROUND_E0), -150);
                     planter.hold(new net.minecraft.world.item.ItemStack(McvFog.C4.get())).moveTo(ground(GROUND_E1), E_KNEEL).play("walk").then("kneel_steady");
                 }
                 mlrs = PassFilm.parked(Vehicle.Type.MLRS.id);
@@ -169,8 +169,8 @@ final class PassEnding implements PassFilm.Script {
                     for (int i = 0; i < n && side.size() < marks.length; i++) side.add(PassFilm.twin(r.skin, ground(marks[side.size()]), 90).play("idle"));
                 }
                 if (kind == Kind.TIME && cts.isEmpty()) // test: two Steve CTs
-                    for (int i = 0; i < 2; i++) cts.add(PassFilm.npc(46 + i, PassSkins.get(10 + i), ground(GROUND_C[i]), 90).hold(PassFilm.gun("tacz:m4a1")).play("idle"));
-                if (kind == Kind.TIME && ts.isEmpty()) ts.add(PassFilm.npc(39, PassSkins.get(1), ground(GROUND_T[0]), 90).hold(PassFilm.gun("tacz:ak47")).play("idle"));
+                    for (int i = 0; i < 2; i++) cts.add(PassFilm.npc(46 + i, PassSkins.ct(22 + i), ground(GROUND_C[i]), 90).hold(PassFilm.gun("tacz:m4a1")).play("idle"));
+                if (kind == Kind.TIME && ts.isEmpty()) ts.add(PassFilm.npc(39, PassSkins.t(17), ground(GROUND_T[0]), 90).hold(PassFilm.gun("tacz:ak47")).play("idle"));
                 heli = PassFilm.vehicle(Vehicle.Type.CHINOOK.id, heliAt(0), HELI_YAW);
                 if (heli != null) {
                     heli.play("drive");

@@ -65,6 +65,9 @@ final class ActorsClient {
         if (a.mirror() && Minecraft.getInstance().player != null) return Minecraft.getInstance().player.getSkin();
         GameProfile p = a.profile();
         if (p == null) return DefaultPlayerSkin.get(new UUID(0, 0));
+        // film NPCs: a "textures" value "mcvfog:<path>" is a skin texture of this mod (PassSkins), classic arms
+        String tex = p.getProperties().get("textures").stream().findFirst().map(com.mojang.authlib.properties.Property::value).orElse("");
+        if (tex.startsWith("mcvfog:")) return new PlayerSkin(ResourceLocation.parse(tex), null, null, null, PlayerSkin.Model.WIDE, false);
         var net = Minecraft.getInstance().getConnection();
         PlayerInfo info = net == null ? null : net.getPlayerInfo(p.getId());
         return info != null ? info.getSkin() : Minecraft.getInstance().getSkinManager().getInsecureSkin(p);

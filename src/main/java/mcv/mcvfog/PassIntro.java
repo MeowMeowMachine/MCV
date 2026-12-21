@@ -137,7 +137,7 @@ final class PassIntro implements PassFilm.Script {
     private static final int[] SEATS_PLAYERS = {6, 12, 5, 11, 4}, SEATS_NPC = {10, 3, 9, 2, 8, 1, 7}, SEATS_CARGO1 = {6, 12, 5, 11};
     /** Wide Steve for every NPC: one skin field each (textures value, "" = Steve; skins TBD, the user sends a list). Fixed index per part (see cast). */
     static final String[] SKINS = new String[32];
-    static { java.util.Arrays.setAll(SKINS, PassSkins::get); } // the user's skin list (PassSkins)
+    static { java.util.Arrays.setAll(SKINS, i -> i < 16 ? PassSkins.ct(i) : PassSkins.t(i - 16)); } // 0-15 CT crews, 16-31 Ts: each unique
     private static final int SKIN_CARRIER = 1, SKIN_CARGO1 = 7, SKIN_CREW2 = 13, SKIN_MSN1 = 16, SKIN_MSN2 = 17, SKIN_PULPIT = 18, SKIN_REAR = 20,
             SKIN_SCOUT = 29;
     static final String GLOCK = "tacz:glock_17", RIFLE = "tacz:m4a1", AK = "tacz:ak47", AWP = "tacz:ai_awp", LAUNCHER = "tacz:rpg7";
