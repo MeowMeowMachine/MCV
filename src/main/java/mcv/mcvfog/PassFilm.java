@@ -129,6 +129,24 @@ public final class PassFilm {
         @Override public Type<Track> type() { return TYPE; }
     }
 
+    /**
+     * A TaCZ gun effect on an actor (PassGunsClient): sound = a key of the gun's display sounds ("shoot_3p", "reload_tactical", "bolt", "draw";
+     * "" none), heard from the camera up to range blocks; flash = TaCZ's third-person muzzle flash and the GunFireEvent of the shot.
+     */
+    record Gun(int entity, String sound, float range, boolean flash) implements CustomPacketPayload {
+        static final Type<Gun> TYPE = new Type<>(McvFog.id("pass_gun"));
+        static final StreamCodec<ByteBuf, Gun> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Gun::entity, ByteBufCodecs.STRING_UTF8, Gun::sound,
+                ByteBufCodecs.FLOAT, Gun::range, ByteBufCodecs.BOOL, Gun::flash, Gun::new);
+        @Override public Type<Gun> type() { return TYPE; }
+    }
+
+    /** The gun in the actor's hand fires (or reloads, racks ...) for every viewer. */
+    static void gun(Entity a, String sound, float range, boolean flash) {
+        if (!registered || a == null) return;
+        Gun g = new Gun(a.getId(), sound, range, flash);
+        for (ServerPlayer p : viewers()) PacketDistributor.sendToPlayer(p, g);
+    }
+
     /** One line in McvFog.registerPayloads. */
     static void register(PayloadRegistrar r) {
         registered = true;
@@ -136,6 +154,7 @@ public final class PassFilm {
         PassSmoke.register(r); // black smoke of impacts and wrecks
         r.playToClient(Status.TYPE, Status.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.status(p.ticks())));
         r.playToClient(Track.TYPE, Track.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassIntroClient.track(p.clock(), p.main(), p.t())));
+        r.playToClient(Gun.TYPE, Gun.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PassGunsClient.gun(p)));
     }
 
     /** Clock of the text track to every viewer, with the side (role, else team). Sent now and then: the client counts on by itself. */

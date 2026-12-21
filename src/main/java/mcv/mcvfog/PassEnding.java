@@ -257,11 +257,11 @@ final class PassEnding implements PassFilm.Script {
             Vec3 mouth = mlrs != null && mlrs.kind == Vehicle.Type.MLRS ? mlrs.anchor("tube_" + tube) : at.add(0, 2.5, 0);
             Vec3 to = mouth.add(rng.nextGaussian() * 25, 8 + rng.nextDouble() * 30, rng.nextGaussian() * 25);
             shells.add(new PassIntro.Shell(mouth, to, c, c + 10 + rng.nextInt(8)).model(Vehicle.Type.MLRS_ROCKET.id).fast());
-            PassFilm.sound("pass_rpg", mouth);
+            PassFilm.sound("pass_missile", mouth); // real rocket launch, no firework (mcv-film-rules)
             final Vec3 end = to;
             mcv.mcvfog.actor.Stage.later(12, () -> {
                 PassIntro.boom(end, 0.8F, 4);
-                PassFilm.sound("pass_pop", end); // firework blast: a real vanilla sound, alias in the report
+                PassFilm.sound("pass_blast", end);
             });
         }
         if (c > A_BLAST && c % 3 == 0) PassFilm.fx(ParticleTypes.LARGE_SMOKE, at.add(0, 2, 0), 4, 1, 0.04);

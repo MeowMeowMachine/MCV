@@ -211,8 +211,9 @@ final class ActorsClient {
         protected void renderStackForBone(PoseStack pose, GeoBone bone, ItemStack stack, Actor a, MultiBufferSource buffers, float partial, int light, int overlay) {
             boolean left = bone.getName().equals("hand_left");
             pose.mulPose(Axis.XP.rotationDegrees(-90)); // the same turn as in ItemInHandLayer
-            Minecraft.getInstance().getItemRenderer().renderStatic(a, stack, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                    left, pose, buffers, a.level(), light, overlay, a.getId());
+            // TaCZ's third-person muzzle flash needs to know whose gun it draws (PassGunsClient): the films' shots flash at the real muzzle
+            mcv.mcvfog.PassGunsClient.held(a, () -> Minecraft.getInstance().getItemRenderer().renderStatic(a, stack,
+                    left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left, pose, buffers, a.level(), light, overlay, a.getId()));
         }
     }
 
