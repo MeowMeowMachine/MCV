@@ -52,7 +52,7 @@ final class ActorsClient {
             e.registerEntityRenderer(Actors.TRUCK.get(), VehicleRenderer::new);
             e.registerEntityRenderer(Actors.VAN.get(), VehicleRenderer::new);
             for (var t : List.of(Actors.TANK, Actors.TANK_WRECK, Actors.MLRS, Actors.MLRS_WRECK, Actors.CARGO, Actors.CARGO_WRECK, Actors.JET, Actors.AC130, Actors.PARACHUTE, Actors.CHINOOK,
-                    Actors.RPG_ROCKET, Actors.JET_MISSILE, Actors.MLRS_ROCKET, Actors.FLARE)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
+                    Actors.RPG_ROCKET, Actors.JET_MISSILE, Actors.MLRS_ROCKET, Actors.FLARE, Actors.BULLET)) e.registerEntityRenderer(t.get(), VehicleRenderer::new);
         });
     }
 
@@ -194,6 +194,8 @@ final class ActorsClient {
 
     /** Items in the hands, drawn like on a player, and the pistol at the thigh: muzzle down, the bone goes with the leg. */
     private static final class Held extends BlockAndItemGeoLayer<Actor> {
+        private static ItemStack flare, binoculars;
+
         Held(ActorRenderer r) { super(r); }
 
         @Override
@@ -204,7 +206,11 @@ final class ActorsClient {
                 case "hand_left" -> a.getItemBySlot(EquipmentSlot.OFFHAND);
                 default -> ItemStack.EMPTY;
             };
-            return s.isEmpty() || Kit.isPane(s) ? null : s;
+            if (s.isEmpty() || Kit.isPane(s)) return null;
+            // vanilla stand-ins of the films get our prop models: a burning road flare, binoculars with the lenses forward (S3, F4)
+            if (s.is(net.minecraft.world.item.Items.REDSTONE_TORCH)) return flare == null ? flare = Actor.prop(Actor.FLARE) : flare;
+            if (s.is(net.minecraft.world.item.Items.SPYGLASS)) return binoculars == null ? binoculars = Actor.prop(Actor.BINOCULARS) : binoculars;
+            return s;
         }
 
         @Override

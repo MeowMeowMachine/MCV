@@ -35,16 +35,19 @@ final class Anim {
     static final Set<String> LOOPS = Set.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "drive", "idle_engine",
             "look_around", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4", "talk",
             "orbit_left", "fire_guns", "sway",   // map 2: AC-130 orbit and guns, parachute
-            "dead");                              // map 2 bodies (PassBodies): lying still
+            "dead",                               // map 2 bodies (PassBodies): lying still
+            "sprint", "duck_run", "radio_low", "binoculars"); // map 2 round 5 (FX)
 
     /** Actor, whole body. */
     static final List<String> BASE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "kneel_steady", "stand_aim", "lean_table", "pack_bag", "point_at_map",
             "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute", "fall_dead", "dead",
-            "glock_rack");                        // map 2 intro: chambers the pistol (only as glock_rack_pistol)
+            "glock_rack",                         // map 2 intro: chambers the pistol (only as glock_rack_pistol)
+            "sprint", "duck_run", "stumble", "throw_flare", "aim_shift_l", "aim_shift_r", "aim_shift_kneel", "radio_low", "binoculars"); // round 5 (FX)
     /** Actor, small movements of the upper body and head on top of the base. */
-    static final List<String> OVERLAY = List.of("look_around", "nod", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4", "recoil", "talk", "peek");
+    static final List<String> OVERLAY = List.of("look_around", "nod", "sit_sway_1", "sit_sway_2", "sit_sway_3", "sit_sway_4", "recoil", "talk", "peek", "look_down");
     /** Base animations that also exist as name_free: nothing in the hands. Same legs, same length. */
-    static final List<String> FREE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "stand_aim", "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute");
+    static final List<String> FREE = List.of("idle", "walk", "run", "sit_bench", "kneel_aim", "stand_aim", "hand_signal_forward", "wave", "halt_hand", "jump_down", "arms_wide", "salute",
+            "throw_flare", "radio_low", "binoculars"); // prop poses: the _free copy is the same pose
     /** The same with a pistol in the hand: name_pistol. idle_reach: the hand goes to the thigh. */
     static final List<String> PISTOL = List.of("idle", "walk", "run", "kneel_aim", "stand_aim", "hand_signal_forward", "wave", "halt_hand", "glock_rack");
     /** Vehicle body. */

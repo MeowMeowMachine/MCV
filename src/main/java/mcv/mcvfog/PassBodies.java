@@ -69,7 +69,7 @@ public final class PassBodies {
      * held: in the right hand, may be empty. A body already lying within 0.75 blocks: that one (skip, pause and restarts call it again). Null on a plant area.
      */
     public static Actor lay(ServerLevel l, Vec3 at, float yaw, String skin, ItemStack held) {
-        Vec3 spot = ground(l, at);
+        Vec3 spot = flat(l, at, yaw);
         if (onSite(l, spot, yaw)) return null;
         for (Body b : BODIES) if (b.at.distanceToSqr(spot) < 0.75 * 0.75) return b.actor;
         GameProfile who = PassFilm.steve(100 + made++ % 50);
@@ -85,7 +85,7 @@ public final class PassBodies {
         if (a == null || a.isRemoved()) return a;
         for (Body b : BODIES) if (b.actor == a) return a;
         // in a vehicle: dies at his seat height (inside the wreck); else on the ground under him. Never moved sideways on camera.
-        Vec3 spot = a.isPassenger() ? a.position() : ground((ServerLevel) a.level(), a.position());
+        Vec3 spot = a.isPassenger() ? a.position() : flat((ServerLevel) a.level(), a.position(), a.getYRot());
         a.put(spot, a.getYRot()).lookStraight().calm(); // ends the way, gets off a vehicle, no head turn
         a.play("fall_dead>dead");
         if (onSite((ServerLevel) a.level(), spot, a.getYRot())) return a; // falls, but Stage.clear() takes him at the film end: no body on a plant area
@@ -131,6 +131,17 @@ public final class PassBodies {
             if (box.contains(feet) || box.contains(head) || box.contains(feet.lerp(head, 0.5))) return true;
         }
         return false;
+    }
+
+    /** Feet place of a body lying with its head LENGTH behind: the highest ground under feet, middle and head, so no part sinks in. */
+    private static Vec3 flat(ServerLevel l, Vec3 at, float yaw) {
+        Vec3 feet = ground(l, at), back = Vec3.directionFromRotation(0, yaw).scale(-LENGTH);
+        double y = feet.y;
+        for (double f : new double[]{0.5, 0.9}) {
+            Vec3 q = ground(l, new Vec3(at.x + back.x * f, feet.y, at.z + back.z * f));
+            if (q.y > y && q.y - feet.y < 1.01) y = q.y;     // a step up under the body: lie on it; a wall: ignore
+        }
+        return new Vec3(feet.x, y, feet.z);
     }
 
     /** First solid block from half a block up to 6 down, no barriers (the caps over the stump), else where it is. */

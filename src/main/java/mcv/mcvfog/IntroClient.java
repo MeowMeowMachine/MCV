@@ -446,7 +446,7 @@ public final class IntroClient {
 
     /** Mission status over the whole picture, last thing before the players play: ACTIVE lands with the whoosh of the flight home (FLY), the fade runs in the flight (about 33 slowed ticks). */
     private static void card(GuiGraphics g, float part) {
-        if (clock >= Intro.STATUS) StatusCard.draw(g, clock - Intro.STATUS + part, 20, 8, 14);
+        if (clock >= Intro.STATUS && !PassIntroClient.running()) StatusCard.draw(g, clock - Intro.STATUS + part, 20, 8, 14);
     }
 
     // ---------------------------------------------------------------- sound

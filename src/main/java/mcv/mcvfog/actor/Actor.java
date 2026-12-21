@@ -61,8 +61,20 @@ public final class Actor extends LivingEntity implements GeoEntity {
     /** Ticks of standing before the hand goes to the thigh, and until the pistol is out. */
     private static final int STANDS = 6, OUT = 12;
 
+    /** Prop models on mcvfog:empty (custom_model_data, models/item/empty.json overrides): what actors hold in the films. */
+    public static final int FLARE = 1, BINOCULARS = 2;
+
+    /** A prop to hold(): FLARE (a burning road flare) or BINOCULARS (lenses forward). Actors holding a redstone torch or a spyglass show these too. */
+    public static ItemStack prop(int which) {
+        ItemStack s = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mcvfog", "empty")));
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(which));
+        return s;
+    }
+
     /** Ground speed in blocks per second at which the feet do not slide, from actor_anims.py. */
     static final float WALK = 1.23F, RUN = 3.58F;
+    /** The same for the other gaits (actor_anims.py): sprint, duck_run (crouched under fire), stumble (a misstep while running). */
+    static final java.util.Map<String, Float> GAITS = java.util.Map.of("walk", WALK, "run", RUN, "sprint", 5.6F, "duck_run", 2.6F, "stumble", 3.0F);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final NonNullList<ItemStack> hands = NonNullList.withSize(2, ItemStack.EMPTY), armor = NonNullList.withSize(4, ItemStack.EMPTY);
@@ -73,6 +85,8 @@ public final class Actor extends LivingEntity implements GeoEntity {
     private float routeTick, tempo = 1;
     /** Yaw to turn to, NaN: none. */
     private float aim = Float.NaN;
+    private float turnFrom, turnBy;                 // face(yaw, ticks): eased turn, turnT of turnTicks done
+    private float turnT, turnTicks;
     private String then = "";
     private int stood;
 
@@ -180,12 +194,25 @@ public final class Actor extends LivingEntity implements GeoEntity {
     /** At once. */
     public Actor turn(float yaw) {
         aim = Float.NaN;
+        turnTicks = 0;
         return yaw(yaw);
     }
 
     /** Turns there like somebody who stands: about half a second for a half turn. A movement that runs goes its own way first. */
     public Actor face(float yaw) {
+        turnTicks = 0;
         aim = yaw;
+        return this;
+    }
+
+    /** Turns there in exactly so many ticks, eased in and out (smoothstep): a slow, deliberate turn. A route that runs takes over. */
+    public Actor face(float yaw, int ticks) {
+        if (ticks <= 1) return turn(yaw);
+        aim = Float.NaN;
+        turnFrom = getYRot();
+        turnBy = Mth.wrapDegrees(yaw - turnFrom);
+        turnT = 0;
+        turnTicks = ticks;
         return this;
     }
 
@@ -285,7 +312,7 @@ public final class Actor extends LivingEntity implements GeoEntity {
             return;
         }
         float speed = (float) (route.length() / route.ticks() * 20);
-        entityData.set(PACE, Mth.clamp(speed / (base.now().equals("run") ? RUN : WALK), 0.5F, 1.8F));
+        entityData.set(PACE, Mth.clamp(speed / GAITS.getOrDefault(base.now(), WALK), 0.5F, 1.8F));
     }
 
     void profile(GameProfile p) {
@@ -331,7 +358,14 @@ public final class Actor extends LivingEntity implements GeoEntity {
     }
 
     private void step() {
+        if (turnTicks > 0) {
+            turnT = Math.min(turnTicks, turnT + tempo);
+            float u = turnT / turnTicks;
+            yaw(turnFrom + turnBy * u * u * (3 - 2 * u));
+            if (turnT >= turnTicks) turnTicks = 0;
+        }
         if (!Float.isNaN(aim)) {
+            turnTicks = 0;
             float left = Mth.wrapDegrees(aim - getYRot()), turn = Mth.clamp(left * 0.4F, -20, 20) * tempo;
             if (Math.abs(left) > 0.5F) yaw(getYRot() + turn);
             else {
@@ -379,6 +413,12 @@ public final class Actor extends LivingEntity implements GeoEntity {
         lookYawO = lookYaw;
         lookPitchO = lookPitch;
         float yaw = 0, pitch = 0;
+        String now = entityData.get(BASE);
+        boolean body = now.equals("dead") || now.startsWith("fall_dead");   // bodies lie still: no head turning
+        if (body) {
+            lookYaw = lookYawO = lookPitch = lookPitchO = 0;
+            return;
+        }
         Vector3f at = entityData.get(LOOKS) ? entityData.get(LOOK_AT) : mirror() ? viewer() : null;
         if (at != null) {
             double x = at.x - getX(), y = at.y - getEyeY(), z = at.z - getZ();
@@ -433,7 +473,7 @@ public final class Actor extends LivingEntity implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar c) {
         // steps fit the ground; the other loops run a little faster or slower per actor, so a group does not breathe in step
-        c.add(Anim.controller(this, "actor", "base", 5, this::pose, now -> now.equals("walk") || now.equals("run") ? entityData.get(PACE)
+        c.add(Anim.controller(this, "actor", "base", 5, this::pose, now -> GAITS.containsKey(now) ? entityData.get(PACE)
                 : Anim.LOOPS.contains(now) ? 0.92 + Math.floorMod(getId() * 37, 17) / 100.0 : 1));
         c.add(Anim.controller(this, "actor", "overlay", 8, () -> entityData.get(OVERLAY), now -> 1));
     }

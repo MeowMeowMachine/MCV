@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "mcv.mcvfog.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LevelSnowMixin", "SkyGlassMixin", "CorpseTransferMixin", "ClickMixin", "DropMixin", "GunMessageMixin", "GrenadeMixin", "ChunkUnloadMixin", "ChunkSightMixin", "ChunkMapAccess", "WeatherPacketMixin", "ConnectionAccess", "AfkLeaveMixin", "AfkLoginMixin", "AfkJoinMixin", "AfkFullMixin", "KarambitMixin"],
+  "mixins": ["LevelSnowMixin", "SkyGlassMixin", "CorpseTransferMixin", "ClickMixin", "DropMixin", "GunMessageMixin", "GrenadeMixin", "ChunkUnloadMixin", "ChunkSightMixin", "ChunkMapAccess", "WeatherPacketMixin", "ConnectionAccess", "AfkLeaveMixin", "AfkLoginMixin", "AfkJoinMixin", "AfkFullMixin", "KarambitMixin", "FilmTrackMixin"],
   "client": ["KillcamHideMixin", "SoundVolumeMixin", "SoundManagerAccess", "SoundEngineAccess", "ParticleMixin", "WeatherParticleMixin", "WeatherWindMixin", "WindParticleMixin", "WindSpawnMixin", "ThermalFogMixin", "ThunderMixin", "ThunderWeatherMixin", "ThunderJoltMixin", "ThunderVolumeMixin", "BiomeMixin", "SodiumShaderMixin", "SodiumRoomMixin", "SodiumReachMixin", "SodiumSearchMixin", "RoomShaderMixin", "RoomUniformMixin", "ParticleAccess", "GunRecoilMixin", "MuzzlePosMixin", "CrawlMixin", "VoiceIconMixin", "PaneInHandMixin", "OffhandSlotMixin", "DeathpointMixin", "LocalPlayerMixin", "IntroReachMixin", "IntroFogMixin", "UltimatePoseMixin", "UltimateMarkMixin"],
   "injectors": { "defaultRequire": 1 }
 }

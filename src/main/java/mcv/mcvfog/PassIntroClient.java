@@ -27,6 +27,9 @@ public final class PassIntroClient {
     private static final int END = PassIntro.END, GONE = 10;
     private static int base = -1, ticks, off = -1;          // off: ticks after the server said stop
 
+    /** True while the pass intro plays here (IntroClient keeps the Duomo status card out of it). */
+    static boolean running() { return base >= 0; }
+
     /** clock -1: the film is over. main and t are kept in the packet for older senders; nothing is drawn from them. */
     static void track(int clock, int mainTicks, boolean t) {
         slow(clock >= PassIntro.SLOW_FROM && clock < PassIntro.SLOW_TO);
@@ -101,7 +104,7 @@ public final class PassIntroClient {
     }
 
     /** Film ticks of the scouts' binocular shots, and of the sniper's scope shot (the same glass with a cross). */
-    private static final int[][] BINOCULARS = {{PassIntro.F03, PassIntro.F04}, {PassIntro.BINO, PassIntro.LOOKUP}, {PassIntro.F15, PassIntro.LEADER}, {PassIntro.SCOPE, PassIntro.F07}};
+    private static final int[][] BINOCULARS = {{PassIntro.F03, PassIntro.F04}, {PassIntro.BINO, PassIntro.LOOKUP}, {PassIntro.SCOPE, PassIntro.F07}};
     private static final ResourceLocation SCOPE = ResourceLocation.withDefaultNamespace("textures/misc/spyglass_scope.png");
 
     /** The vanilla spyglass picture (as Gui.renderSpyglassOverlay at full size): the scope, black round it; the sniper's scope also has its cross. */

@@ -38,7 +38,7 @@ public final class Actors {
             () -> prop(EntityType.Builder.<Actor>of(Actor::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F)).build("actor"));
     static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TRUCK = vehicle(Vehicle.Type.TRUCK), VAN = vehicle(Vehicle.Type.VAN);
     static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TANK = vehicle(Vehicle.Type.TANK), TANK_WRECK = vehicle(Vehicle.Type.TANK_WRECK), MLRS = vehicle(Vehicle.Type.MLRS), MLRS_WRECK = vehicle(Vehicle.Type.MLRS_WRECK), CARGO = vehicle(Vehicle.Type.CARGO), CARGO_WRECK = vehicle(Vehicle.Type.CARGO_WRECK), JET = vehicle(Vehicle.Type.JET), AC130 = vehicle(Vehicle.Type.AC130), PARACHUTE = vehicle(Vehicle.Type.PARACHUTE), CHINOOK = vehicle(Vehicle.Type.CHINOOK);
-    static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> RPG_ROCKET = vehicle(Vehicle.Type.RPG_ROCKET), JET_MISSILE = vehicle(Vehicle.Type.JET_MISSILE), MLRS_ROCKET = vehicle(Vehicle.Type.MLRS_ROCKET), FLARE = vehicle(Vehicle.Type.FLARE);
+    static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> RPG_ROCKET = vehicle(Vehicle.Type.RPG_ROCKET), JET_MISSILE = vehicle(Vehicle.Type.JET_MISSILE), MLRS_ROCKET = vehicle(Vehicle.Type.MLRS_ROCKET), FLARE = vehicle(Vehicle.Type.FLARE), BULLET = vehicle(Vehicle.Type.BULLET);
 
     private static DeferredHolder<EntityType<?>, EntityType<Vehicle>> vehicle(Vehicle.Type kind) {
         return TYPES.register(kind.id, () -> prop(EntityType.Builder.<Vehicle>of((type, level) -> new Vehicle(type, level, kind), MobCategory.MISC).sized(3, 3)).build(kind.id));

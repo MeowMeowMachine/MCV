@@ -41,7 +41,8 @@ public final class Vehicle extends Entity implements GeoEntity {
         JET("pass_jet", Anim.JET_PARTS), AC130("pass_ac130", Anim.AC130_PARTS), PARACHUTE("pass_parachute", Anim.NO_PARTS),
         CHINOOK("pass_chinook", Anim.CHINOOK_PARTS), // map 2: CT reinforcements ending (tools/mcbuild/actors/chinook.py)
         // projectiles: the film moves them with put(at, yaw, pitch) every tick; the client draws their smoke trail (docs/plan_map2/MODELS_ROCKETS.md)
-        RPG_ROCKET("pass_rpg_rocket", Anim.NO_PARTS), JET_MISSILE("pass_jet_missile", Anim.NO_PARTS), MLRS_ROCKET("pass_mlrs_rocket", Anim.NO_PARTS), FLARE("pass_flare", Anim.NO_PARTS);
+        RPG_ROCKET("pass_rpg_rocket", Anim.NO_PARTS), JET_MISSILE("pass_jet_missile", Anim.NO_PARTS), MLRS_ROCKET("pass_mlrs_rocket", Anim.NO_PARTS), FLARE("pass_flare", Anim.NO_PARTS),
+        BULLET("pass_bullet", Anim.NO_PARTS);   // film rifle round with a tracer (PassGuns.round): no smoke, never a cut however fast
 
         /** Entity id and name of the geo, texture and animation files. */
         public final String id;
@@ -55,7 +56,7 @@ public final class Vehicle extends Entity implements GeoEntity {
         }
 
         /** Rockets and missiles leave white smoke, the flare sparks and smoke. No shadow, no seats. */
-        public boolean projectile() { return id.endsWith("rocket") || id.endsWith("missile") || this == FLARE; }
+        public boolean projectile() { return id.endsWith("rocket") || id.endsWith("missile") || this == FLARE || this == BULLET; }
 
         /** Where a burning one burns: bones fire_1, fire_2 ... if the model has them, else three points along the top part of its box. */
         private synchronized List<Anchor> fires() {
@@ -274,7 +275,7 @@ public final class Vehicle extends Entity implements GeoEntity {
         super.tick();
         if (level().isClientSide) {
             wheels(step());
-            if (kind.projectile()) trail();
+            if (kind.projectile() && kind != Type.BULLET) trail();
             if (entityData.get(BURN)) fire();
             return;
         }
@@ -377,7 +378,7 @@ public final class Vehicle extends Entity implements GeoEntity {
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int ticks) {
         if (target != null && target[0] == x && target[1] == y && target[2] == z) return; // a packet with a turn alone: no step
-        if (target != null && Vec3.ZERO.distanceToSqr(x - target[0], y - target[1], z - target[2]) > 64) cut = true;
+        if (target != null && kind != Type.BULLET && Vec3.ZERO.distanceToSqr(x - target[0], y - target[1], z - target[2]) > 64) cut = true;
         target = new double[]{x, y, z, entityData.get(YAW), entityData.get(PITCH)};
         steps.add(target);
     }

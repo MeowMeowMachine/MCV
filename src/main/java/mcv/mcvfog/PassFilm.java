@@ -401,7 +401,7 @@ public final class PassFilm {
         if (clock == Intro.WAIT) {
             boolean world = script.prepare() && QUEUE.isEmpty();
             boolean quick = script.load() < LOAD;                     // endings: the round end lasts only 200 ticks
-            if (!ready && ++waited < script.load() && (waited < (quick ? 2 : 10) || !world || !CHUNKS.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())))) return;
+            if (!ready && ++waited < script.load() && (waited < (quick ? 2 : 10) || !world || !CHUNKS.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())) || !sent(all))) return;
             if (!ready) waited = 0;
             ready = true;
             if (waited++ < (quick ? 0 : SETTLE)) return;
@@ -483,6 +483,17 @@ public final class PassFilm {
     }
 
     static ItemStack gun(String id) { return Shop.gunStack(level.getServer(), id); }
+
+    /** Every watcher in the film's level has got the film's chunks on his client (not only loaded on the server): no grey void in the first shot. */
+    private static boolean sent(List<ServerPlayer> all) {
+        for (ServerPlayer p : all) {
+            if (p.level() != level) continue;
+            for (ChunkPos c : CHUNKS)
+                if (p.getChunkTrackingView().contains(c) && (level.getChunkSource().chunkMap.getChunkToSend(c.toLong()) == null || p.connection.chunkSender.isPending(c.toLong())))
+                    return false;
+        }
+        return true;
+    }
 
     /** For ChunkSightMixin, like Intro.sight. Null: the chunks around the body. */
     public static Intro.Sight sight(ServerPlayer p, ServerLevel in) {
@@ -762,6 +773,9 @@ public final class PassFilm {
     static void undoAll() { undo(new ArrayList<>(UNDO.keySet())); }
 
     static boolean changed(long cell) { return UNDO.containsKey(cell); }
+
+    /** The state the cell had before a film changed it (the placed map, i.e. the post state), or null when unchanged. For PassCollapse. */
+    static BlockState kept(long cell) { return UNDO.get(cell); }
 
     private static void blocks(MinecraftServer server) {
         ServerLevel world = server.overworld();

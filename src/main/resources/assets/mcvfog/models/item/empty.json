@@ -1,1 +1,1 @@
-{ "textures": { "particle": "minecraft:block/glass" } }
+{"textures": {"particle": "minecraft:block/glass"}, "overrides": [{"predicate": {"custom_model_data": 1}, "model": "mcvfog:item/pass_flare_stick"}, {"predicate": {"custom_model_data": 2}, "model": "mcvfog:item/pass_binoculars"}]}

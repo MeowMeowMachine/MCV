@@ -280,7 +280,7 @@ public final class McvFog {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         // Except for Use and Next, handlers run only on the client. McvFogClient is referenced inside lambda bodies only, so the class is
         // never loaded on a dedicated server.
-        var r = event.registrar("19");
+        var r = event.registrar("20");
         Skip.register(r);
         TopBar.register(r);
         Intro.register(r);

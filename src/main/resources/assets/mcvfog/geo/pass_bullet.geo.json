@@ -1,0 +1,174 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.pass_bullet",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 12,
+    "visible_bounds_height": 6,
+    "visible_bounds_offset": [0, 2, 0]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [0, 0, 0]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [0, 0, 0],
+     "cubes": [
+      {
+       "origin": [-0.5, -0.5, -0.6],
+       "size": [1, 1, 2.4],
+       "uv": {
+        "north": {
+         "uv": [41, 1],
+         "uv_size": [8, 8]
+        },
+        "south": {
+         "uv": [41, 1],
+         "uv_size": [8, 8]
+        },
+        "west": {
+         "uv": [20, 1],
+         "uv_size": [19, 8]
+        },
+        "east": {
+         "uv": [20, 1],
+         "uv_size": [19, 8]
+        },
+        "up": {
+         "uv": [5, 1],
+         "uv_size": [8, 19]
+        },
+        "down": {
+         "uv": [5, 1],
+         "uv_size": [8, 19]
+        }
+       }
+      },
+      {
+       "origin": [-0.275, -0.275, -1.4],
+       "size": [0.55, 0.55, 0.8],
+       "uv": {
+        "north": {
+         "uv": [1, 51],
+         "uv_size": [4, 4]
+        },
+        "west": {
+         "uv": [57, 1],
+         "uv_size": [6, 4]
+        },
+        "east": {
+         "uv": [57, 1],
+         "uv_size": [6, 4]
+        },
+        "up": {
+         "uv": [51, 1],
+         "uv_size": [4, 6]
+        },
+        "down": {
+         "uv": [51, 1],
+         "uv_size": [4, 6]
+        }
+       }
+      },
+      {
+       "origin": [-0.15, -0.15, -1.8],
+       "size": [0.3, 0.3, 0.4],
+       "uv": {
+        "north": {
+         "uv": [56, 57],
+         "uv_size": [2, 2]
+        },
+        "west": {
+         "uv": [51, 57],
+         "uv_size": [3, 2]
+        },
+        "east": {
+         "uv": [51, 57],
+         "uv_size": [3, 2]
+        },
+        "up": {
+         "uv": [27, 51],
+         "uv_size": [2, 3]
+        },
+        "down": {
+         "uv": [27, 51],
+         "uv_size": [2, 3]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "flame",
+     "parent": "body",
+     "pivot": [0, 0, 1.8],
+     "cubes": [
+      {
+       "origin": [-0.45, -0.45, 1.8],
+       "size": [0.9, 0.9, 4.2],
+       "uv": {
+        "south": {
+         "uv": [22, 51],
+         "uv_size": [3, 3]
+        },
+        "west": {
+         "uv": [7, 51],
+         "uv_size": [13, 3]
+        },
+        "east": {
+         "uv": [7, 51],
+         "uv_size": [13, 3]
+        },
+        "up": {
+         "uv": [15, 1],
+         "uv_size": [3, 13]
+        },
+        "down": {
+         "uv": [15, 1],
+         "uv_size": [3, 13]
+        }
+       }
+      },
+      {
+       "origin": [-0.28, -0.28, 6],
+       "size": [0.56, 0.56, 16],
+       "uv": {
+        "south": {
+         "uv": [60, 57],
+         "uv_size": [2, 2]
+        },
+        "west": {
+         "uv": [1, 57],
+         "uv_size": [48, 2]
+        },
+        "east": {
+         "uv": [1, 57],
+         "uv_size": [48, 2]
+        },
+        "up": {
+         "uv": [1, 1],
+         "uv_size": [2, 48]
+        },
+        "down": {
+         "uv": [1, 1],
+         "uv_size": [2, 48]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "smoke",
+     "parent": "body",
+     "pivot": [0, 0, 22]
+    }
+   ]
+  }
+ ]
+}

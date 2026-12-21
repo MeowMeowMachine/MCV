@@ -42,7 +42,7 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = McvFog.MODID)
 public final class PassSmoke {
-    static final int CLOUD = 0, WRECK = 1, END_FILM = 2, OFF = 3;
+    static final int CLOUD = 0, WRECK = 1, END_FILM = 2, OFF = 3, FIRE = 4;
     /** At most so many wreck plumes at once (the oldest goes). */
     static final int WRECKS_MAX = 8;
 
@@ -66,7 +66,7 @@ public final class PassSmoke {
 
     /** end: server tick at which a cloud is over; wrecks: Integer.MAX_VALUE. */
     private record Source(Vec3 at, float size, int end) {}
-    private static final List<Source> CLOUDS = new ArrayList<>(), WRECKS = new ArrayList<>();
+    private static final List<Source> CLOUDS = new ArrayList<>(), WRECKS = new ArrayList<>(), FIRES = new ArrayList<>();
 
     /** Big thick black cloud for missile and RPG impacts: blocks sight like the grenade. radius in blocks (about 4..12), lasts ticks. */
     public static void cloud(MinecraftServer s, Vec3 at, float radius, int ticks) {
@@ -84,15 +84,31 @@ public final class PassSmoke {
         send(new Smoke(WRECK, at.toVector3f(), size, 0));
     }
 
+    /**
+     * Flames with black smoke over them, for burning wrecks and impacts: flames in a disc of the radius (about 1 = car, 2..3 = truck or
+     * crater), a smoke column rising from them. ticks > 0: burns out after so many ticks (and at clearFilm); ticks <= 0: burns until clearAll.
+     * The same place twice: once.
+     */
+    public static void fire(MinecraftServer s, Vec3 at, float radius, int ticks) {
+        int now = s.getTickCount();
+        FIRES.removeIf(f -> f.end <= now);
+        if (FIRES.stream().anyMatch(f -> f.at.distanceToSqr(at) < 1)) return;
+        if (FIRES.size() >= WRECKS_MAX * 2) FIRES.removeFirst();
+        FIRES.add(new Source(at, radius, ticks > 0 ? now + ticks : Integer.MAX_VALUE));
+        send(new Smoke(FIRE, at.toVector3f(), radius, Math.max(0, ticks)));
+    }
+
     /** The film is over: every cloud goes (its particles fade within 3 s), the wreck plumes stay. */
     public static void clearFilm(MinecraftServer s) {
         CLOUDS.clear();
+        FIRES.removeIf(f -> f.end != Integer.MAX_VALUE);
         send(new Smoke(END_FILM, new Vector3f(), 0, 0));
     }
 
     /** Match end, reset, state pre/post, server stop: all smoke goes. */
     public static void clearAll(MinecraftServer s) {
         CLOUDS.clear();
+        FIRES.clear();
         WRECKS.clear();
         send(new Smoke(OFF, new Vector3f(), 0, 0));
     }
@@ -107,11 +123,14 @@ public final class PassSmoke {
         int now = p.server.getTickCount();
         for (Source w : WRECKS) PacketDistributor.sendToPlayer(p, new Smoke(WRECK, w.at.toVector3f(), w.size, 0));
         for (Source c : CLOUDS) if (c.end > now) PacketDistributor.sendToPlayer(p, new Smoke(CLOUD, c.at.toVector3f(), c.size, c.end - now));
+        for (Source f : FIRES)
+            if (f.end > now) PacketDistributor.sendToPlayer(p, new Smoke(FIRE, f.at.toVector3f(), f.size, f.end == Integer.MAX_VALUE ? 0 : f.end - now));
     }
 
     @SubscribeEvent
     public static void onStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent e) {
         CLOUDS.clear();
+        FIRES.clear();
         WRECKS.clear();
     }
 
@@ -122,6 +141,7 @@ public final class PassSmoke {
         e.getDispatcher().register(Commands.literal("mcv").then(Commands.literal("cinematic").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("pass_intro").then(Commands.literal("smoke").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("test").executes(PassSmoke::test))
+                        .then(Commands.literal("fire").executes(PassSmoke::fireTest))
                         .then(Commands.literal("film_end").executes(c -> done(c, false)))
                         .then(Commands.literal("clear").executes(c -> done(c, true)))))));
     }
@@ -135,6 +155,17 @@ public final class PassSmoke {
         wreck(p.server, p.position().add(ahead.scale(10)).add(left.scale(6)), 1.5F);
         c.getSource().sendSuccess(() -> Component.literal("Smoke: cloud 16 ahead (15 s), wreck plume ahead left. Then: smoke film_end, smoke clear"
                 + (registered ? "" : " (payload not registered: nothing to see)")), false);
+        return 1;
+    }
+
+    /** A lasting fire (radius 2) 8 blocks ahead and a short one (radius 1, 10 s) 8 ahead on the right. */
+    private static int fireTest(CommandContext<CommandSourceStack> c) {
+        ServerPlayer p = c.getSource().getPlayer();
+        if (p == null) return 0;
+        Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot()), right = Vec3.directionFromRotation(0, p.getYRot() + 90);
+        fire(p.server, p.position().add(ahead.scale(8)), 2, 0);
+        fire(p.server, p.position().add(ahead.scale(8)).add(right.scale(5)), 1, 200);
+        c.getSource().sendSuccess(() -> Component.literal("Fire: lasting one ahead, 10 s one ahead right. Then: smoke clear"), false);
         return 1;
     }
 
@@ -166,14 +197,18 @@ public final class PassSmoke {
         private static final class Emitter {
             final Vec3 at;
             final float size;
-            final boolean wreck;
+            final boolean wreck, fire, lasting;
             int left;
             float carry; // part of a particle left from the last tick
 
-            Emitter(Vec3 at, float size, boolean wreck, int left) {
+            Emitter(Vec3 at, float size, boolean wreck, int left) { this(at, size, wreck, false, left); }
+
+            Emitter(Vec3 at, float size, boolean wreck, boolean fire, int left) {
                 this.at = at;
                 this.size = size;
-                this.wreck = wreck;
+                this.wreck = wreck || fire;   // a fire smokes like a wreck plume
+                this.fire = fire;
+                this.lasting = wreck || fire && left <= 0;
                 this.left = left;
             }
         }
@@ -185,7 +220,11 @@ public final class PassSmoke {
                     Vec3 at = new Vec3(p.at());
                     if (ON.stream().noneMatch(e -> e.wreck && e.at.distanceToSqr(at) < 1)) ON.add(new Emitter(at, Math.max(0.5F, p.size()), true, 0));
                 }
-                case END_FILM -> ON.removeIf(e -> !e.wreck);
+                case FIRE -> {
+                    Vec3 at = new Vec3(p.at());
+                    if (ON.stream().noneMatch(e -> e.fire && e.at.distanceToSqr(at) < 1)) ON.add(new Emitter(at, Math.max(0.5F, p.size()), false, true, p.ticks()));
+                }
+                case END_FILM -> ON.removeIf(e -> !e.lasting);
                 default -> ON.clear();
             }
         }
@@ -200,7 +239,7 @@ public final class PassSmoke {
             }
             if (mc.isPaused()) return;
             LIVE.removeIf(pt -> !pt.isAlive());
-            ON.removeIf(s -> !s.wreck && s.left-- <= 0);
+            ON.removeIf(s -> !s.lasting && s.left-- <= 0);
             if (ON.isEmpty()) return;
             ParticleOptions type = type();
             Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
@@ -210,6 +249,7 @@ public final class PassSmoke {
             float share = Math.min(1, CAP / Math.max(1, demand));
             for (Emitter s : ON) {
                 if (s.at.distanceToSqr(cam) > FAR * FAR) continue;
+                if (s.fire) flames(mc, s);
                 s.carry = Math.min(s.carry + rate(s) * share, 2);
                 for (; s.carry >= 1; s.carry--) {
                     if (LIVE.size() >= CAP) return;
@@ -229,6 +269,18 @@ public final class PassSmoke {
             Vec3 p = s.at.add(Math.cos(a) * d, h, Math.sin(a) * d);
             spawn(mc, type, p, (R.nextDouble() - 0.5) * 0.03, 0.015 + R.nextDouble() * 0.025, (R.nextDouble() - 0.5) * 0.03,
                     CLOUD_LIFE + R.nextInt(20), 1.6F + 0.1F * s.size, 0.03F + R.nextFloat() * 0.06F);
+        }
+
+        /** Flames in a disc of the radius, low and dense in the middle, a spark now and then. Vanilla particles, short lived: not counted. */
+        private static void flames(Minecraft mc, Emitter s) {
+            int n = 1 + (int) (s.size * 1.5F);
+            for (int i = 0; i < n; i++) {
+                double a = R.nextDouble() * Math.PI * 2, d = Math.sqrt(R.nextDouble()) * s.size;
+                Vec3 p = s.at.add(Math.cos(a) * d, 0.1 + R.nextDouble() * 0.5 * (1 - d / (s.size + 0.01)), Math.sin(a) * d);
+                mc.particleEngine.createParticle(R.nextInt(3) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, p.x, p.y, p.z,
+                        (R.nextDouble() - 0.5) * 0.02, 0.02 + R.nextDouble() * 0.05, (R.nextDouble() - 0.5) * 0.02);
+            }
+            if (R.nextInt(12) == 0) mc.particleEngine.createParticle(ParticleTypes.LAVA, s.at.x, s.at.y + 0.3, s.at.z, 0, 0, 0);
         }
 
         /** A thin column that leans with the wind: 4 + 3 x size blocks high, thinner at the foot. */
