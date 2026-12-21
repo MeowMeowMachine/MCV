@@ -259,4 +259,15 @@ public final class Room {
     }
 
     private Room() {}
+
+    /** The two-layer fog curve (thick near layer, far silhouettes), patched into vanilla's and Sodium's fog.glsl. */
+    public static final String FOG_CURVE = """
+            float mcvfog_curve(float dist, float fogStart, float fogEnd) {
+                float t = clamp((dist - fogStart) / max(fogEnd - fogStart, 0.001), 0.0, 1.0);
+                float single = t * t * (3.0 - 2.0 * t);
+                float layered = (1.0 - exp(-3.0 * t)) / (1.0 - exp(-3.0));
+                float w = fogStart > 0.0 ? smoothstep(0.3, 0.7, fogStart / fogEnd) : 1.0;
+                return mix(layered, single, w);
+            }
+            """;
 }
