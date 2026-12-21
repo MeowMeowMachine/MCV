@@ -11,3 +11,5 @@ pass_ac130_guns.ogg    "Autocannon Three Shot Burst" by qubodup          https:/
 
 qubodup's profile asks for credit: thanks, qubodup.
 pass_chinook_rotor.ogg "Chinook rotor slap in high wind.aif" by surrey_film  https://freesound.org/people/surrey_film/sounds/84472/  CC0  (11 s from 5.0 s, fades, gain to -1 dB peak)
+pass_sonic_boom.ogg    "Sonic Boom" by qubodup (from a US Government video, public domain)  https://freesound.org/people/qubodup/sounds/182050/  CC0  (6 s from 0.4 s, fade, gain to -1 dB peak)
+pass_glock_rack.ogg    "glock.wav" by hiramjustus  https://freesound.org/people/hiramjustus/sounds/55340/  CC0  (0.85 s from 0.35 s, gain to -1 dB peak)

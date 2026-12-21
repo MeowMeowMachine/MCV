@@ -548,11 +548,11 @@ final class PassIntro implements PassFilm.Script {
                 for (int b : new int[]{A3, A4, RPG_FRONT, PU3}) die(victims[b]);
             }
             case IMPACT3 -> cluster(top(SLIDE[0], SLIDE[2]), 10F);
-            case BOOM -> PassFilm.shake(0.8F, 16); // TODO sound: no sonic boom recording in the pack yet (sounds.json has none)
+            case BOOM -> { PassFilm.shake(0.8F, 16); PassFilm.sound("pass_sonic_boom", 0, false, 0); } // a real jet sonic boom (CREDITS_pass.txt)
             case F15 -> { for (Actor a : scouts) a.play("stand_aim").face(PassFilm.yaw(a.position(), w(LOOK_F15A))); }
             case LEADER -> { if (!scouts.isEmpty()) scouts.getFirst().play("kneel_steady"); }
             case RUN -> scoutsDown();
-            case RACK -> { if (p1 != null) p1.hold(PassFilm.gun(GLOCK)).play("stand_aim"); } // TODO sound: no Glock slide rack event in sounds.json
+            case RACK -> { if (p1 != null) { p1.hold(PassFilm.gun(GLOCK)).play("stand_aim"); PassFilm.sound("pass_glock_rack", p1.getEyePosition()); } } // a real Glock slide rack (CREDITS_pass.txt)
             case GROUP + 10 -> { if (p1 != null) p1.play("hand_signal_forward").then("idle"); }
             case CT_HOME -> ctHome();
             case F15 + 1 -> { if (jet != null) jet.discard(); jet = null; } // far east, out of the picture
