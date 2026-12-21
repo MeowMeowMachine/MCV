@@ -31,5 +31,9 @@ final class PassSkins {
     };
 
     /** The i-th skin, cycling through the list. */
-    static String get(int i) { return ALL[Math.floorMod(i, ALL.length)]; }
+    static String get(int i) {
+        // some source values carry wrong '=' padding, which java.util.Base64 (authlib) rejects: pad again
+        String v = ALL[Math.floorMod(i, ALL.length)].replaceAll("=+$", "");
+        return v + "=".repeat(-v.length() & 3);
+    }
 }
