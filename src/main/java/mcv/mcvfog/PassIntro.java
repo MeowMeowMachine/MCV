@@ -53,15 +53,15 @@ final class PassIntro implements PassFilm.Script {
     /** Round 5: INCOMING (the far rocket comes in to the props), MOUNT (missile 3 takes the mountain top with the rear RPG on it); LEADER later
      * (the scouts look round and down first, then run). */
     static final int ENTRANCE = 512, INCOMING = 486, CARRIER = 575, SCOPE = 640, MUZZLE = 679, BULLET = 700, FALLEN = 749, BACK1 = 765, THROWER = 1018,
-            LANDED = 1040, BINO = 1118, LOOKUP = 1131, SIGNAL = 1137, PEEK = 1142, BACK2 = 1150, AIM = 1160, WING = 1224, MOUNT = 1346, LEADER = 1442,
+            LANDED = 1058, BINO = 1118, LOOKUP = 1131, SIGNAL = 1137, PEEK = 1142, BACK2 = 1150, AIM = 1160, WING = 1224, MOUNT = 1346, LEADER = 1442,
             REGROUP = 1480, GROUP = 1575, OWN = 1675;
     static final int[] FRAMES = {F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16, F17, F18};
     static final int[] CUTS = {F01, F02, F03, F04, F05, INCOMING, ENTRANCE, F06, CARRIER, SCOPE, F07, MUZZLE, BULLET, FALLEN, BACK1, F08, F09, F10, THROWER, LANDED,
             F11, BINO, LOOKUP, SIGNAL, PEEK, BACK2, AIM, F12, WING, F13, MOUNT, F14, F15, LEADER, REGROUP, F16, GROUP, F17, OWN, F18};
     /** Events. HIT: the tank (music1's last beat). PROPS: the rear RPG hits the props (25.43), DROP: the bridge falls, PILE: it has landed (27.14). */
     static final int NOW = 330, STOP = 420, RPG = 390, HIT = 413, PROPS_RPG = 462, PROPS = 509, CLIMB = 506, DROP = 522, CRUSH = 536, PILE = 545,
-            DOORS = 546, TAIL_JUMP = 598, CARRIER_RPG = 596, CARRIER_HIT = 612, NPC3_KILL = 630, MUTE = 663, FIRE = 679, RADIO = 800, KILL1 = 851,
-            P2_GO = 650, PUSH = 900, KILL2 = 903, SNIPE_TC1 = 937, SHOT_TC2 = 954, FLARE_UP = 1010, THROW = 1030, JET_SOUND = 1060, FLARE_LAND = 1052, RED = 1109,
+            DOORS = 546, DOORS_OPEN = 531, TAIL_JUMP = 598, CARRIER_RPG = 596, CARRIER_HIT = 612, NPC3_KILL = 630, MUTE = 663, FIRE = 679, RADIO = 800, KILL1 = 851,
+            P2_GO = 620, PUSH = 880, KILL2 = 903, SNIPE_TC1 = 937, SHOT_TC2 = 954, FLARE_UP = 1010, THROW = 1030, JET_SOUND = 1060, FLARE_LAND = 1052, RED = 1109,
             SCOUT_RADIO = 1126, SNIPE_CREW1 = 1143, JET_IN = 1158, RELEASE1 = 1224, RELEASE2 = 1242, RELEASE3 = 1258, GUN = 1262, OVERHEAD = 1270,
             GUN_KILL = 1292, IMPACT = 1321, IMPACT2 = 1338, IMPACT3 = 1355, BOOM = 1372, LOOK_DOWN = 1430, RUN = 1440, RACK = 1537, CT_HOME = 1640,
             STATUS = 1755, PING = 1764, FLY = 1764;
@@ -71,6 +71,8 @@ final class PassIntro implements PassFilm.Script {
     static final float TURN = 16;
     /** Slow motion of the sniper beat (frame 7): the server clock runs on, the clients tick at SLOW of their rate (PassIntroClient), actors at SLOW tempo. */
     static final int SLOW_FROM = FIRE, SLOW_TO = FALLEN;
+    /** R5: where the round is at BULLET: even speed before, eased after, the same speed at the joint (d1/(BULLET-FIRE) = 2(1-d1)/(FALLEN-BULLET)). */
+    static final double BULLET_SPLIT = 2.0 * (BULLET - FIRE) / (FALLEN - BULLET + 2.0 * (BULLET - FIRE));
     static final float SLOW = 0.2F;
     /** Music 2 is silent from MUTE to the bullet hit (PassIntroClient; the track runs on, so the beat stays). */
     static final int MUTE_TO = FALLEN;
@@ -82,7 +84,7 @@ final class PassIntro implements PassFilm.Script {
     // ---------------------------------------------------------------- places (local; the check script reads CAM_, LOOK_, GROUND_ names)
     /** Frame 1: low beside the track east of the rock bridge; the convoy comes out of the arch towards the camera and passes it. */
     /** F01: above the track ahead of the convoy, the trucks come up the pass towards the camera and pass under it (round 5: no wall). */
-    static final double[] CAM_F01A = {240, 64, 176}, CAM_F01B = {239.7, 63.8, 175.8}, LOOK_F01 = {215, 54.5, 174.3};
+    static final double[] CAM_F01A = {240, 64, 176}, CAM_F01B = {239.7, 63.8, 175.8}, LOOK_F01 = {222, 52, 173}; // R2: the whole column, the tank in frame to the end
     static final double[] CAM_F03A = {325.5, 95.12, 186.4}, CAM_F03B = {325.45, 95.12, 186.3}, LOOK_F03 = {282, 54, 159}; // the MLRS in the middle, the bridge pillar only at the rim of the spyglass
     /** Over the shoulders of the RPG east of Long (frame 4) and of the rear RPG on its ledge (frame 5). */
     static final double[] CAM_F04A = {379, 51.6, 187}, CAM_F04B = {378.7, 51.6, 186.8}, LOOK_F04 = {359.5, 52.6, 169.5};
@@ -92,7 +94,7 @@ final class PassIntro implements PassFilm.Script {
     static final double[] CAM_INCA = {230, 92, 160}, CAM_INCB = {229.6, 91.9, 160.1}, LOOK_INC = {210.5, 87, 156.5};
     /** MOUNT: across the corridor, onto the mountain top: missile 3 takes the face under the rear RPG, the slide breaks off. */
     static final double[] CAM_MOUNTA = {399, 93, 198}, CAM_MOUNTB = {399.4, 93, 198.3}, CAM_MOUNTC = {399.6, 93, 198.5}, LOOK_MOUNT = {430, 95.5, 206};
-    static final double[] CAM_F05B = {170, 100, 174}, CAM_F05C = {171.5, 98, 174}, LOOK_F05B = {202, 78, 174}; // high over the pass: cargo1 drives in, the bridge fills the gorge
+    static final double[] CAM_F05B = {228, 59, 178}, CAM_F05C = {227.6, 59, 177.8}, LOOK_F05B = {205, 59, 174.5}; // R16: down the passage onto cargo1 under the rock bridge: the mass comes down on it
     static final double[] CAM_F06B = {268, 62, 178}, CAM_F06C = {268.4, 61.9, 177.6}, LOOK_F06B = {272, 54.5, 167}; // above the trees: carrier, tail, pulpit, crew
     /** The sniper beat: through MSN2's scope at NPC 3 (frame 7a), the sniper crouched from the side (7b), beside the barrel in slow motion (7c),
      * MLRS crew 2 fires back (7e). */
@@ -105,8 +107,9 @@ final class PassIntro implements PassFilm.Script {
     static final double[] CAM_F08A = {250.8, 53.1, 182.8}, CAM_F08B = {250.6, 53.1, 182.9}, LOOK_F08 = {249, 53.2, 184};
     static final double[] CAM_F09A = {344.5, 56, 171}, CAM_F09B = {345.7, 56, 171.2}, LOOK_F09 = {358, 52.8, 171};
     static final double[] CAM_F10A = {349.5, 54.5, 168.5}, CAM_F10B = {349.4, 54.5, 168.8}, LOOK_F10 = {354.5, 53.4, 173.5};
-    /** P2 throws the red flare, close (frame 10). */
-    static final double[] CAM_THROWA = {355.4, 53.5, 171.0}, CAM_THROWB = {355.6, 53.4, 171.2}, LOOK_THROW = {354.5, 53.3, 173.5};
+    /** P2 throws the red flare (frame 10, R8): over his left shoulder, he is mid size; the swing, the red flare leaving the hand, its arc and the
+     * landing among the assault Ts all in one held shot (THROWER to LANDED, past FLARE_LAND). */
+    static final double[] CAM_THROWA = {351, 56.5, 171}, CAM_THROWB = {351.2, 56.4, 171.1}, LOOK_THROW = {360, 53.4, 172.8};
     /** The scout takedown (frame 11): a sweep over the battlefield onto MLRS crew 1, the binoculars, MSN1 looks up at the perch, the leader's
      * signal (CAM_F15B), MSN1 peeks and fires, MLRS crew 2 fires back at him. */
     static final double[] CAM_F11A = {295.1, 64.3, 170.7}, CAM_F11B = {282.7, 58.7, 168.9}, LOOK_F11A = {266.5, 53.3, 164.5};
@@ -156,12 +159,24 @@ final class PassIntro implements PassFilm.Script {
     /** The rear RPG's long rocket: no line from the summit reaches the props under the rock bridge (MAP API), so he lobs it onto the bridge's
      * south root (top of the rock, open to the sky); the root breaks and the bridge comes down on the last truck. REAR_ARC: blocks of climb. */
     static final double[] ROOT_HIT = {210.5, 86.2, 156.5};
-    static final double REAR_ARC = 10;
+    /** R3 (round 6): the rear rocket hits the rock bridge itself, on its top right over the props, so the cause of the fall is plain. */
+    static final double[] BRIDGE_HIT = {208.5, 73.2, 181.5};
+    static final double REAR_ARC = 14; // R3: clears the pass and comes down onto the bridge top from above
     /** The pushing assault Ts start here (east of the tank). */
     static final double[][] GROUND_PUSH_FROM = {{370, 50, 176}, {372, 50, 178}, {368, 50, 179}};
     /** The scouts on the perch outside the map (leader first) and their way down to the T spawn. */
     static final double[][] GROUND_SCOUT = {{325.5, 93, 186.5}, {325, 93, 188}, {328, 93, 185}, {325, 93, 185}, {328, 93, 188}};
     static final double[][] SCOUT_WAY = {{336, 0, 190}, {352, 0, 196}, {372, 0, 200}};
+    /** R9 (round 6): one way per scout on the real surface (A* over the rock, steps of at most 1 up and 3 down, kept 2 blocks from the ways
+     * found before), a point on every block (feet height), from GROUND_SCOUT[i] to the T spawn. Walked with grounded(false): the snap to the ground
+     * (2 up, 1 down) would lift them onto an overhang. Made by an A* over the post-state blocks; film_preview checks them (check_scouts). */
+    static final double[][][] SCOUT_PATHS = {
+            {{325.5, 93, 186.5}, {326.5, 93, 186.5}, {327.5, 93, 186.5}, {328.5, 93, 186.5}, {329.5, 93, 185.5}, {330, 93, 185.5}, {330.5, 90, 185.5}, {330.5, 90, 186}, {330.5, 89, 186.5}, {331, 89, 186.5}, {331.5, 88, 186.5}, {331.5, 88, 186}, {331.5, 87, 185.5}, {332, 87, 185.5}, {332.5, 85, 185.5}, {332.5, 85, 186}, {332.5, 84, 186.5}, {333, 84, 186.5}, {333.5, 82, 186.5}, {334.5, 82, 186.5}, {335, 82, 186.5}, {335.5, 81, 186.5}, {336, 81, 186.5}, {336.5, 80, 186.5}, {337, 80, 187}, {337.5, 79, 187.5}, {338.5, 79, 187.5}, {339, 79, 188}, {339.5, 78, 188.5}, {340, 78, 188.5}, {340.5, 77, 188.5}, {341, 77, 188.5}, {341.5, 76, 188.5}, {342, 76, 188.5}, {342.5, 75, 188.5}, {343.5, 75, 188.5}, {344.5, 75, 188.5}, {345.5, 75, 188.5}, {346, 75, 188}, {346.5, 74, 187.5}, {347.5, 74, 187.5}, {348, 74, 187}, {348.5, 73, 186.5}, {349, 73, 186.5}, {349.5, 72, 186.5}, {350.5, 72, 186.5}, {351.5, 72, 186.5}, {352.5, 72, 186.5}, {353, 72, 186.5}, {353.5, 71, 186.5}, {354.5, 71, 186.5}, {355, 71, 186.5}, {355.5, 70, 186.5}, {356.5, 70, 186.5}, {357, 70, 186.5}, {357.5, 69, 186.5}, {357.5, 69, 186}, {357.5, 68, 185.5}, {358, 68, 185.5}, {358.5, 67, 185.5}, {359, 67, 185.5}, {359.5, 66, 185.5}, {360, 66, 185.5}, {360.5, 65, 185.5}, {361, 65, 185.5}, {361.5, 64, 185.5}, {362, 64, 185.5}, {362.5, 63, 185.5}, {363, 63, 185.5}, {363.5, 62, 185.5}, {364, 62, 185.5}, {364.5, 61, 185.5}, {365, 61, 185.5}, {365.5, 60, 185.5}, {366, 60, 185.5}, {366.5, 59, 185.5}, {367, 59, 185.5}, {367.5, 58, 185.5}, {368, 58, 185}, {368.5, 57, 184.5}, {369, 57, 184.5}, {369.5, 56, 184.5}, {370, 56, 184.5}, {370.5, 55, 184.5}, {371, 55, 185}, {371.5, 54, 185.5}, {372, 54, 185.5}, {372.5, 52, 185.5}, {373, 52, 185.5}, {373.5, 49, 185.5}, {374, 49, 186}, {374.5, 48, 186.5}, {374.5, 48, 187.5}, {374.5, 48, 188.5}, {375.5, 48, 189.5}, {376, 48, 190}, {376.5, 47, 190.5}, {377.5, 47, 191.5}, {378.5, 47, 192.5}, {379, 47, 193}, {379.5, 46, 193.5}, {380.5, 46, 194.5}, {381.5, 46, 195.5}, {382.5, 46, 196.5}},
+            {{325.5, 93, 188.5}, {326, 93, 189}, {326.5, 92, 189.5}, {326.5, 92, 190}, {326.5, 91, 190.5}, {327, 91, 190.5}, {327.5, 90, 190.5}, {328, 90, 190.5}, {328.5, 88, 190.5}, {329, 88, 190.5}, {329.5, 87, 190.5}, {330.5, 87, 190.5}, {330.5, 88, 190}, {330.5, 88, 189.5}, {330.5, 88, 188.5}, {330.5, 89, 188}, {330.5, 89, 187.5}, {331, 89, 187}, {331.5, 88, 186.5}, {331.5, 88, 186}, {331.5, 87, 185.5}, {332, 87, 185.5}, {332.5, 85, 185.5}, {332.5, 85, 186}, {332.5, 84, 186.5}, {332.5, 84, 187.5}, {332.5, 84, 188}, {332.5, 81, 188.5}, {332.5, 81, 189}, {332.5, 80, 189.5}, {332.5, 80, 190}, {332.5, 79, 190.5}, {333, 79, 191}, {333.5, 78, 191.5}, {334, 78, 191.5}, {334.5, 77, 191.5}, {335, 77, 192}, {335.5, 76, 192.5}, {336, 76, 193}, {336.5, 75, 193.5}, {337, 75, 194}, {337.5, 74, 194.5}, {338, 74, 194.5}, {338.5, 73, 194.5}, {339, 73, 194.5}, {339.5, 72, 194.5}, {340.5, 72, 194.5}, {341.5, 72, 194.5}, {342, 72, 194.5}, {342.5, 71, 194.5}, {343, 71, 194.5}, {343.5, 70, 194.5}, {343.5, 70, 195}, {343.5, 69, 195.5}, {344, 69, 195.5}, {344.5, 68, 195.5}, {345.5, 68, 195.5}, {346.5, 68, 195.5}, {347, 68, 195.5}, {347.5, 67, 195.5}, {348, 67, 195.5}, {348.5, 66, 195.5}, {349.5, 66, 195.5}, {350.5, 66, 195.5}, {351.5, 66, 195.5}, {352.5, 66, 195.5}, {353, 66, 195.5}, {353.5, 65, 195.5}, {354.5, 65, 195.5}, {355.5, 65, 195.5}, {356, 65, 195.5}, {356.5, 64, 195.5}, {357, 64, 195.5}, {357.5, 63, 195.5}, {358, 63, 195.5}, {358.5, 62, 195.5}, {359, 62, 195.5}, {359.5, 61, 195.5}, {360, 61, 195.5}, {360.5, 60, 195.5}, {360.5, 60, 196}, {360.5, 59, 196.5}, {361, 59, 196.5}, {361.5, 58, 196.5}, {361.5, 58, 197}, {361.5, 57, 197.5}, {362, 57, 197}, {362.5, 56, 196.5}, {362.5, 56, 195.5}, {362.5, 56, 194.5}, {362.5, 56, 193.5}, {363, 56, 193.5}, {363.5, 54, 193.5}, {364, 54, 193.5}, {364.5, 53, 193.5}, {365, 53, 193}, {365.5, 52, 192.5}, {366, 52, 193}, {366.5, 51, 193.5}, {367, 51, 194}, {367.5, 50, 194.5}, {367.5, 50, 195.5}, {367.5, 50, 196.5}, {368, 50, 196.5}, {368.5, 49, 196.5}, {369, 49, 196.5}, {369.5, 46, 196.5}, {370.5, 46, 196.5}, {371.5, 46, 196.5}, {372.5, 46, 196.5}, {373.5, 46, 196.5}, {374.5, 46, 196.5}, {375.5, 46, 196.5}, {376.5, 46, 196.5}, {377.5, 46, 196.5}, {378.5, 46, 196.5}, {379.5, 46, 196.5}, {380.5, 46, 197.5}, {381.5, 46, 198.5}},
+            {{328.5, 93, 185.5}, {329, 93, 185}, {329.5, 92, 184.5}, {330, 92, 184.5}, {330.5, 89, 184.5}, {331, 89, 184.5}, {331.5, 87, 184.5}, {331.5, 87, 185.5}, {332, 87, 185.5}, {332.5, 85, 185.5}, {332.5, 85, 185}, {332.5, 82, 184.5}, {333, 82, 184}, {333.5, 81, 183.5}, {334.5, 81, 183.5}, {335, 81, 184}, {335.5, 80, 184.5}, {336, 80, 184.5}, {336.5, 79, 184.5}, {337, 79, 184.5}, {337.5, 78, 184.5}, {338, 78, 184.5}, {338.5, 76, 184.5}, {339, 76, 184.5}, {339.5, 74, 184.5}, {340, 74, 184.5}, {340.5, 72, 184.5}, {341, 72, 184.5}, {341.5, 71, 184.5}, {342, 71, 184.5}, {342.5, 70, 184.5}, {343, 70, 184.5}, {343.5, 69, 184.5}, {344.5, 69, 184.5}, {345.5, 69, 184.5}, {346, 69, 184.5}, {346.5, 68, 184.5}, {347.5, 68, 184.5}, {348.5, 68, 184.5}, {349.5, 68, 184.5}, {350.5, 68, 184.5}, {351.5, 68, 184.5}, {352.5, 68, 184.5}, {353.5, 68, 184.5}, {354.5, 68, 184.5}, {355, 68, 184.5}, {355.5, 67, 184.5}, {355.5, 67, 184}, {355.5, 65, 183.5}, {356.5, 65, 183.5}, {357.5, 65, 183.5}, {358.5, 65, 183.5}, {359, 65, 183.5}, {359.5, 64, 183.5}, {360, 64, 183.5}, {360.5, 63, 183.5}, {361, 63, 183.5}, {361.5, 61, 183.5}, {362, 61, 183.5}, {362.5, 60, 183.5}, {363, 60, 183.5}, {363.5, 59, 183.5}, {364, 59, 183.5}, {364.5, 58, 183.5}, {365, 58, 183.5}, {365.5, 57, 183.5}, {366, 57, 183}, {366.5, 56, 182.5}, {367, 56, 182.5}, {367.5, 55, 182.5}, {368.5, 55, 182.5}, {369, 55, 182.5}, {369.5, 54, 182.5}, {370.5, 54, 182.5}, {371.5, 54, 183.5}, {372, 54, 184}, {372.5, 52, 184.5}, {373, 52, 184.5}, {373.5, 49, 184.5}, {374, 50, 184}, {374.5, 50, 183.5}, {375, 50, 184}, {375.5, 49, 184.5}, {376.5, 49, 185.5}, {377, 49, 186}, {377.5, 48, 186.5}, {377.5, 48, 187.5}, {377.5, 48, 188.5}, {377, 48, 189}, {376.5, 47, 189.5}, {375.5, 47, 190.5}, {374.5, 47, 191.5}, {375.5, 47, 192.5}, {376, 47, 193}, {376.5, 46, 193.5}, {377.5, 46, 194.5}, {378.5, 46, 195.5}, {379.5, 46, 196.5}},
+            {{325.5, 93, 185.5}, {326.5, 93, 184.5}, {327.5, 93, 184.5}, {328.5, 93, 185.5}, {329.5, 93, 185.5}, {330, 93, 185.5}, {330.5, 90, 185.5}, {331, 90, 185.5}, {331.5, 87, 185.5}, {332, 87, 185.5}, {332.5, 85, 185.5}, {333, 85, 185.5}, {333.5, 82, 185.5}, {334.5, 82, 186.5}, {334.5, 82, 187.5}, {334.5, 82, 188}, {334.5, 81, 188.5}, {335, 81, 189}, {335.5, 80, 189.5}, {336, 80, 190}, {336.5, 79, 190.5}, {337, 79, 190.5}, {337.5, 78, 190.5}, {338, 78, 191}, {338.5, 77, 191.5}, {338.5, 77, 192}, {338.5, 75, 192.5}, {337.5, 75, 193.5}, {337, 75, 194}, {336.5, 74, 194.5}, {336, 74, 195}, {335.5, 73, 195.5}, {335.5, 73, 196}, {335.5, 71, 196.5}, {336, 71, 196.5}, {336.5, 70, 196.5}, {337.5, 70, 196.5}, {338, 70, 196.5}, {338.5, 69, 196.5}, {339, 69, 196.5}, {339.5, 68, 196.5}, {340, 68, 196.5}, {340.5, 67, 196.5}, {341.5, 67, 196.5}, {341.5, 67, 197}, {341.5, 65, 197.5}, {342.5, 65, 197.5}, {343, 65, 197.5}, {343.5, 64, 197.5}, {344.5, 64, 197.5}, {345, 64, 197.5}, {345.5, 63, 197.5}, {346.5, 63, 197.5}, {347, 63, 197.5}, {347.5, 62, 197.5}, {348, 62, 197.5}, {348.5, 61, 197.5}, {348.5, 61, 198}, {348.5, 59, 198.5}, {349, 59, 198.5}, {349.5, 58, 198.5}, {350.5, 58, 198.5}, {351.5, 58, 198.5}, {352.5, 58, 198.5}, {353.5, 58, 198.5}, {354.5, 58, 198.5}, {355.5, 58, 198.5}, {356, 58, 198.5}, {356.5, 57, 198.5}, {357.5, 57, 198.5}, {358, 57, 198.5}, {358.5, 55, 198.5}, {359.5, 55, 198.5}, {360, 55, 199}, {360.5, 54, 199.5}, {361.5, 54, 199.5}, {362.5, 54, 199.5}, {363.5, 54, 199.5}, {364, 54, 199.5}, {364.5, 52, 199.5}, {365.5, 52, 199.5}, {366.5, 52, 199.5}, {367, 52, 199.5}, {367.5, 51, 199.5}, {367.5, 51, 199}, {367.5, 50, 198.5}, {367.5, 50, 197.5}, {367.5, 50, 196.5}, {368, 50, 196.5}, {368.5, 49, 196.5}, {368.5, 49, 197}, {368.5, 46, 197.5}, {369.5, 46, 198.5}, {370.5, 46, 198.5}, {371.5, 46, 198.5}, {372.5, 46, 198.5}, {373.5, 46, 198.5}, {374.5, 46, 198.5}, {375.5, 46, 198.5}, {376.5, 46, 198.5}, {377.5, 46, 198.5}, {378.5, 46, 198.5}},
+            {{328.5, 93, 188.5}, {329, 93, 188.5}, {329.5, 91, 188.5}, {330, 91, 188.5}, {330.5, 88, 188.5}, {330.5, 89, 188}, {330.5, 89, 187.5}, {330.5, 89, 186.5}, {331, 89, 186}, {331.5, 87, 185.5}, {332, 87, 185.5}, {332.5, 85, 185.5}, {333, 85, 185.5}, {333.5, 82, 185.5}, {334.5, 82, 185.5}, {335, 82, 186}, {335.5, 81, 186.5}, {336, 81, 187}, {336.5, 80, 187.5}, {337, 80, 188}, {337.5, 79, 188.5}, {338.5, 79, 189.5}, {339, 79, 190}, {339.5, 78, 190.5}, {340, 78, 191}, {340.5, 77, 191.5}, {341, 77, 191.5}, {341.5, 76, 191.5}, {342, 76, 191.5}, {342.5, 75, 191.5}, {343.5, 75, 191.5}, {344.5, 75, 191.5}, {345, 75, 192}, {345.5, 74, 192.5}, {346, 74, 192.5}, {346.5, 73, 192.5}, {346.5, 73, 193}, {346.5, 72, 193.5}, {347, 72, 193.5}, {347.5, 71, 193.5}, {348.5, 71, 193.5}, {349.5, 71, 193.5}, {350, 71, 193.5}, {350.5, 70, 193.5}, {351.5, 70, 193.5}, {352.5, 70, 193.5}, {353.5, 70, 193.5}, {354.5, 70, 193.5}, {355, 70, 193.5}, {355.5, 69, 193.5}, {356, 69, 193.5}, {356.5, 68, 193.5}, {357, 68, 193.5}, {357.5, 67, 193.5}, {357.5, 68, 193}, {357.5, 68, 192.5}, {357.5, 68, 191.5}, {358, 68, 191.5}, {358.5, 66, 191.5}, {359, 66, 191.5}, {359.5, 64, 191.5}, {359.5, 64, 190.5}, {360, 64, 190.5}, {360.5, 62, 190.5}, {361, 62, 190.5}, {361.5, 60, 190.5}, {362, 60, 190.5}, {362.5, 59, 190.5}, {363, 59, 190.5}, {363.5, 57, 190.5}, {364, 57, 190.5}, {364.5, 55, 190.5}, {365, 55, 190.5}, {365.5, 54, 190.5}, {366, 54, 190.5}, {366.5, 53, 190.5}, {367, 53, 191}, {367.5, 52, 191.5}, {367.5, 52, 192.5}, {367.5, 52, 193}, {367.5, 50, 193.5}, {367.5, 50, 194.5}, {366.5, 50, 195.5}, {367.5, 50, 196.5}, {368, 50, 196.5}, {368.5, 49, 196.5}, {368.5, 49, 196}, {368.5, 46, 195.5}, {369.5, 46, 194.5}, {370.5, 46, 194.5}, {371.5, 46, 194.5}, {372.5, 46, 194.5}, {373.5, 46, 194.5}, {374.5, 46, 194.5}, {375.5, 46, 195.5}, {376.5, 46, 196.5}}
+    };
     /** The rock bridge's props (target of the rear RPG), the three missile targets, where the red flare lands. */
     static final double[] PROPS_AT = {206.5, 57, 180.5}, PILLAR_HIT = {285.5, 60, 210.6}, TANK_AREA = {360, 52, 174}, SLIDE = {425, 0, 185},
             FLARE_AT = {366, 51, 172};
@@ -173,7 +188,7 @@ final class PassIntro implements PassFilm.Script {
     static final int NPC3 = 0, CREW1 = 1, TC1 = 2, TC2 = 3, P2 = 4, TAIL = 5, ALT = 6, A1 = 7, A2 = 8, A3 = 9, A4 = 10, RPG_FRONT = 11, PU1 = 12, PU2 = 13, PU3 = 14,
             REAR = 15;
     static final double[][] GROUND_BODY = {{272.5, 52, 175.5}, {266.5, 52, 164.5}, {352.5, 52, 172.5}, {352.5, 52, 168.5}, {354.5, 52, 173.5},
-            {273.5, 52, 171.5}, {299.5, 52, 168.5}, {370.5, 50, 173.5}, {368.5, 63, 170.5}, {372.5, 50, 181.5}, {369.5, 50, 176.5}, {376.5, 49, 185.5},
+            {273.5, 52, 171.5}, {299.5, 52, 168.5}, {370.5, 50, 173.5}, {368.5, 63, 170.5}, {372.5, 50, 181.5}, {369.5, 50, 176.5}, {377.5, 51, 178.5},
             {350.5, 52, 175.5}, {348.5, 52, 174.5}, {346.5, 52, 173.5}, {436.5, 98, 211.5}};
     static final float[] YAW_BODY = {-90, -60, -90, -90, -100, 0, 90, 90, 90, 90, 90, 135, 90, 90, 90, 90};
     static final int[] BODY_SKIN = {11, 12, 14, 15, 0, 1, 21, 22, 23, 24, 25, 19, 26, 27, 28, 20};
@@ -256,7 +271,7 @@ final class PassIntro implements PassFilm.Script {
                 {CAM_PEEKA, LOOK_PEEK}, {CAM_BACK2A, LOOK_BACK2}, {CAM_AIMA, LOOK_AIM}, {CAM_F12A, LOOK_F12}, {JET_PATH[0], JET_PATH[1]}, {JET_PATH[1], JET_PATH[2]},
                 {JET_PATH[2], JET_PATH[3]}, {CAM_F13A, LOOK_F13}, {CAM_F15A, LOOK_F15A}, {CAM_F15B, LOOK_F15B}, {CAM_LEADA, LOOK_LEAD}, {CAM_F15D, LOOK_F15D},
                 {CAM_F16A, LOOK_F16}, {CAM_F16C, LOOK_F16C}, {CAM_F17A, LOOK_F17A}, {CAM_F17C, LOOK_F17C}, {CAM_F18B, LOOK_F18},
-                {CAM_INCA, LOOK_INC}, {CAM_MOUNTA, LOOK_MOUNT}, {GROUND_REAR, ROOT_HIT}};
+                {CAM_INCA, LOOK_INC}, {CAM_MOUNTA, LOOK_MOUNT}, {GROUND_REAR, BRIDGE_HIT}};
         for (double[][] p : pairs) v.add(new Vec3[]{new Vec3(p[0][0], p[0][1], p[0][2]), new Vec3(p[1][0], p[1][1], p[1][2])});
         return v;
     }
@@ -314,13 +329,26 @@ final class PassIntro implements PassFilm.Script {
         return l;
     }
 
-    /** Drives east on the track from x0 to x1, then through the end places (about ROAD_STEP apart: the curve cannot swing out); brakes at ticks. */
-    private Vehicle convoy(Vehicle.Type kind, double x0, double x1, int ticks, double[]... end) {
+    /** R2: from tick 0 to F02 the convoy rolls as one column, COLUMN_GAP blocks apart at COLUMN_SPEED blocks a tick (place 0 = the lead);
+     * at F02 each drives on to its own stop (onward). */
+    static final double COLUMN_X = 182, COLUMN_GAP = 14, COLUMN_SPEED = 0.35;
+    static final int CARGO1_BRAKE = 60;
+
+    private Vehicle column(Vehicle.Type kind, int place) {
+        double x = COLUMN_X - place * COLUMN_GAP;
+        List<Vec3> path = road(x, x + COLUMN_SPEED * F02, 4);
+        Vehicle v = PassFilm.vehicle(kind.id, path.getFirst(), YAW_ROAD);
+        if (v != null) v.drive(path, F02);
+        return v;
+    }
+
+    /** From its column place at F02 on the track to x1, then through the end places; ease: brakes to a stop (else it is hit while driving). */
+    private static void onward(Vehicle v, int place, double x1, int ticks, boolean ease, double[]... end) {
+        if (v == null) return;
+        double x0 = COLUMN_X - place * COLUMN_GAP + COLUMN_SPEED * F02;
         List<Vec3> path = road(x0, x1, ROAD_STEP);
         for (double[] p : end) path.add(on(p));
-        Vehicle v = PassFilm.vehicle(kind.id, path.getFirst(), YAW_ROAD);
-        if (v != null) v.drive(path, ticks, false, true);
-        return v;
+        v.drive(path, ticks, false, ease);
     }
 
     private static final int ROAD_STEP = 8;
@@ -328,14 +356,11 @@ final class PassIntro implements PassFilm.Script {
     @Override
     public void cast() {
         MapWeather.film(PassFilm.level.getServer(), true); // light snow, soft wind, light fog, a little shake (MapWeather, the lead's)
-        // from the west on the track, under the propped rock bridge: tank, MLRS, the carrier (it swerves across the track on A), cargo1 last
-        tank = convoy(Vehicle.Type.TANK, 259, 348, STOP, new double[]{354, 51, 170.5}, GROUND_TANK);
-        mlrs = convoy(Vehicle.Type.MLRS, 196, 279, STOP, GROUND_MLRS);
-        // the carrier swerves out to the right and pulls left across the track, front north: one smooth hook (points about 4 apart)
-        cargo2 = convoy(Vehicle.Type.CARGO, 184, 260, STOP, new double[]{264.5, 52, 165.4}, new double[]{268.6, 52, 167.4}, new double[]{272, 52, 168.6},
-                new double[]{273.5, 52, 166.9}, GROUND_CARGO2);
-        // the last truck comes from the far west end of the pass and is still rolling when the rock bridge drops (V5)
-        cargo1 = convoy(Vehicle.Type.CARGO, 88, 196, CLIMB, new double[]{204.5, 55, 174.5});
+        // from the west on the track, under the propped rock bridge: tank, MLRS, the carrier, cargo1 last, one column (R2); onward() at F02
+        tank = column(Vehicle.Type.TANK, 0);
+        mlrs = column(Vehicle.Type.MLRS, 1);
+        cargo2 = column(Vehicle.Type.CARGO, 2);
+        cargo1 = column(Vehicle.Type.CARGO, 3);
         for (PassFilm.Role r : PassFilm.CAST) (r.t ? tRoles : ctRoles).add(r);
         if (PassFilm.testing()) for (PassFilm.Role r : PassFilm.CAST) { // homes on the spawns of the sides, a step apart
             double[] s = r.t ? GROUND_T_SPAWN : GROUND_CT_SPAWN;
@@ -371,7 +396,7 @@ final class PassIntro implements PassFilm.Script {
         msn1 = ambusher(SKIN_MSN1, GROUND_MSN1, AWP, GROUND_CARGO2);
         msn2 = ambusher(SKIN_MSN2, GROUND_MSN2, AWP, GROUND_BODY[NPC3]);
         pulpit = ambusher(SKIN_PULPIT, GROUND_PULPIT, LAUNCHER, GROUND_CARGO2);
-        rear = victim(REAR, GROUND_BODY[REAR], ROOT_HIT); // on the summit of the T-spawn mountain, 228 blocks out (C11)
+        rear = victim(REAR, GROUND_BODY[REAR], BRIDGE_HIT); // on the summit of the T-spawn mountain, 228 blocks out (C11)
         rpgFront = victim(RPG_FRONT, GROUND_BODY[RPG_FRONT], GROUND_TANK);
         alt = victim(ALT, GROUND_BODY[ALT], GROUND_CARGO2);
         for (int b : new int[]{A1, A2, A3, A4}) tFire.add(victim(b, GROUND_BODY[b], GROUND_TANK));
@@ -458,12 +483,19 @@ final class PassIntro implements PassFilm.Script {
                 for (Vehicle v : java.util.stream.Stream.of(tank, mlrs, cargo1, cargo2).filter(v -> v != null).toList()) PassFilm.sound("intro_engine_idle", v, STOP + 40, true);
                 PassFilm.sound("pass_tracks", tank, STOP, true);
             }
+            case F02 -> { // R2: the column breaks up: the tank pulls ahead (hit while driving), the carrier hooks onto A, cargo1 brakes under the rock bridge
+                onward(tank, 0, 348, HIT - F02, false, new double[]{354, 51, 170.5}, GROUND_TANK);
+                onward(mlrs, 1, 279, STOP - F02, true, GROUND_MLRS);
+                onward(cargo2, 2, 260, STOP - F02, true, new double[]{264.5, 52, 165.4}, new double[]{268.6, 52, 167.4}, new double[]{272, 52, 168.6},
+                        new double[]{273.5, 52, 166.9}, GROUND_CARGO2);
+                onward(cargo1, 3, 196, CARGO1_BRAKE, true, new double[]{204.5, 55, 174.5}); // brakes from column speed: 2 * 10 blocks / 0.35
+            }
             case F04 -> { // the two trucks that stood on the pass before (their barrier bodies are in the map), out of the picture
                 PassFilm.vehicle(Vehicle.Type.CARGO.id, on(GROUND_CARGO1), YAW_ROAD);
                 PassFilm.vehicle(Vehicle.Type.CARGO.id, on(GROUND_CARGO3), YAW_CARGO3);
             }
             case F04 + 6 -> { rpgFront.play("stand_aim"); turn(rpgFront, PassFilm.yaw(rpgFront.position(), tankAt())); }
-            case RPG -> rocket(rpgFront, tankAt().add(0, 1.6, 0), RPG, HIT, 0);
+            case RPG -> rocket(rpgFront, on(GROUND_TANK).add(0, 1.6, 0), RPG, HIT, 0); // R3: where the tank is at HIT (it drives on meanwhile)
             case HIT -> { // music1's last beat: the tank burns under black smoke
                 Vec3 at = tankAt().add(0, 1.6, 0);
                 impact(at, 4, 3.2F);
@@ -476,11 +508,11 @@ final class PassIntro implements PassFilm.Script {
                 rpgFront.play("kneel_steady");
             }
             case F05 -> crews();
-            case PROPS_RPG - 24 -> { rear.play("stand_aim"); turn(rear, PassFilm.yaw(rear.position(), w(ROOT_HIT))); } // up on the top, the launcher on the shoulder
-            case PROPS_RPG -> rocket(rear, w(ROOT_HIT), PROPS_RPG, PROPS, REAR_ARC); // one very long lobbed shot over the whole pass
+            case PROPS_RPG - 24 -> { rear.play("stand_aim"); turn(rear, PassFilm.yaw(rear.position(), w(BRIDGE_HIT))); } // up on the top, the launcher on the shoulder
+            case PROPS_RPG -> rocket(rear, w(BRIDGE_HIT), PROPS_RPG, PROPS, REAR_ARC); // one very long lobbed shot over the whole pass
             case PROPS -> {
-                impact(w(ROOT_HIT), 4, 2.6F); // the root of the rock bridge; the props under it give way (bridge())
-                smoke(w(ROOT_HIT), 5, 120);
+                impact(w(BRIDGE_HIT), 4, 2.6F); // the root of the rock bridge; the props under it give way (bridge())
+                smoke(w(BRIDGE_HIT), 5, 120);
                 PassFilm.sound("pass_rumble", 0, false, 3);
                 rear.play("kneel_steady");
             }
@@ -499,8 +531,8 @@ final class PassIntro implements PassFilm.Script {
                 cargo1 = swap(cargo1, Vehicle.Type.CARGO_WRECK, w(WRECK_CARGO1), YAW_ROAD);
                 smoke(w(PROPS_AT).add(0, 6, -4), 12, 240);
             }
+            case DOORS_OPEN -> { if (cargo2 != null) cargo2.play("doors_open"); } // open before F06 looks out through the tailgate (R1: a shut hull is a grey wall)
             case DOORS -> {
-                if (cargo2 != null) cargo2.play("doors_open");
                 PassFilm.sound("pass_gravel", cargoAt(cargo2, GROUND_CARGO2));
                 out();
             }
@@ -528,11 +560,14 @@ final class PassIntro implements PassFilm.Script {
             case F07 -> msn2.play("nod"); // cheek on the stock; the music goes silent here (PassIntroClient)
             case FIRE -> { // slow motion: the TaCZ shot, the flash blooms, the round (PassGuns, our own model) crawls down to A behind its tracer
                 Vec3 from = muzzle(msn2), to = npc3.getEyePosition();
-                bullet = new Shell(from, to, FIRE, FALLEN).hidden().trail(ParticleTypes.WHITE_SMOKE, 1); // the camera's carrier: nothing to see in the lens
-                PassGuns.round(PassFilm.level, from, to, FALLEN - FIRE);
+                // R5: our round (pass_bullet) in two parts with one speed at the joint: even to BULLET (the muzzle shot), then slowing with the
+                // bullet camera's own ease u(2-u), so the camera rides beside it and it stays in the middle of the frame
+                Vec3 mid = from.lerp(to, BULLET_SPLIT);
+                shells.add(new Shell(from, mid, FIRE, BULLET).model(Vehicle.Type.BULLET.id).trail(ParticleTypes.WHITE_SMOKE, 1));
+                bullet = new Shell(mid, to, BULLET, FALLEN).model(Vehicle.Type.BULLET.id).easeOut().trail(ParticleTypes.WHITE_SMOKE, 1);
+                shells.add(bullet);
                 fireFrom = from;
                 fireDir = to.subtract(from);
-                shells.add(bullet);
                 PassFilm.gun(msn2, "shoot_3p", 400, true);
                 msn2.play("recoil");
                 Vec3 out = fireDir.normalize();
@@ -587,7 +622,7 @@ final class PassIntro implements PassFilm.Script {
                     Vec3 from = hand(p2);
                     p2.hold(ItemStack.EMPTY);
                     shells.add(new Shell(from, on(FLARE_AT).add(0, 0.2, 0), THROW, FLARE_LAND).model(Vehicle.Type.FLARE.id).arc(5)
-                            .trail(new DustParticleOptions(new Vector3f(1, 0.08F, 0.05F), 1.6F), 4).flare());
+                            .trail(new DustParticleOptions(new Vector3f(1, 0.08F, 0.05F), 2.4F), 8).flare()); // R8: a bright red trail
                     PassFilm.sound("pass_gravel", p2.position());
                 }
             }
@@ -694,6 +729,7 @@ final class PassIntro implements PassFilm.Script {
         // the muzzle flash of the sniper blooms and fades in the slow motion (one marker a tick: each lives 0.12 s of real time)
         if (c > FIRE && c < BULLET + 6 && fireFrom != null) flash(fireFrom, fireDir, 1 + 8.5F * Mth.sin(Mth.PI * (c - FIRE) / (BULLET + 6 - FIRE)));
         if (c >= IMPACT3 && c < IMPACT3 + COLLAPSE) dust(397, 432, 171, 212, 3); // scar and fan (MAP API b9)
+        grenades(c);
         if (c > FLARE_UP + 3 && c < THROW && alive(p2) && c % 2 == 0) { // the lit flare in his hand
             PassFilm.fx(new DustParticleOptions(new Vector3f(1, 0.08F, 0.05F), 1.2F), hand(p2), 3, 0.05, 0.01);
             PassFilm.fx(ParticleTypes.FLAME, hand(p2), 1, 0.03, 0.005);
@@ -702,35 +738,70 @@ final class PassIntro implements PassFilm.Script {
 
     private MinecraftServer server() { return PassFilm.level.getServer(); }
 
+    /** R10: three M67s from assault T 3 at the CT cover rocks during the push: thrown, they lie 2 s, then the vanilla explosion (picture and
+     * sound) and smoke; each lands 5 blocks or more from every actor (film_preview --grenades checks it). {throw tick, x, y, z} */
+    static final double[][] GRENADES = {{885, 363, 51, 169}, {920, 361, 58, 181}, {945, 358, 61, 178}};
+    static final int GRENADE_FLY = 16, GRENADE_FUSE = 40;
+
+    private void grenades(int c) {
+        for (double[] g : GRENADES) {
+            int t = (int) g[0];
+            Vec3 at = w(new double[]{g[1], g[2], g[3]}).add(0, 0.15, 0);
+            if (c == t) {
+                Vec3 from = alive(victims[A3]) ? victims[A3].getEyePosition() : w(GROUND_BODY[A3]).add(0, 1.6, 0);
+                Shell s = new Shell(from, at, t, t + GRENADE_FLY).arc(3);
+                s.item = GRENADE_ITEM;
+                s.scale = 0.5F;
+                shells.add(s);
+            }
+            if (c == t + GRENADE_FLY) { // it lies there until the fuse is out
+                Shell lie = new Shell(at, at, c, t + GRENADE_FUSE);
+                lie.item = GRENADE_ITEM;
+                lie.scale = 0.5F;
+                shells.add(lie);
+            }
+            if (c == t + GRENADE_FUSE) {
+                explode(at, 2);
+                boom(at, 1.5F, 3);
+                PassFilm.shake(0.6F, 8);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- shots
 
     private void shots(int c) {
         switch (c) {
-            case F01 -> PassFilm.shot(CAM_F01A, CAM_F01B, LOOK_F01, 62, F02 - F01, 0.3F, 0);
-            // inside the carrier, looking back to the tailgate: the players at the door, NPCs deeper in; cargo1 and the rock bridge behind
-            case F02 -> inside(cargo2, new Vector3f(0.25F, 2.7F, 2.4F), new Vector3f(0.15F, 2.65F, 1.9F), new Vector3f(0, 2.0F, -14), 66, F03 - F02);
+            case F01 -> PassFilm.shot(CAM_F01A, CAM_F01B, LOOK_F01, 64, F02 - F01, 0.3F, 0);
+            // R1: outside the carrier, behind its right rear corner and above it, riding with it: the carrier fills the frame, MLRS and tank ahead
+            // (the old camera sat inside the shut canvas: a grey wall in the game)
+            case F02 -> inside(cargo2, new Vector3f(1.4F, 4.0F, -7.5F), new Vector3f(1.3F, 3.9F, -6.5F), new Vector3f(-0.3F, 1.4F, 10), 62, F03 - F02);
             case F03 -> PassFilm.shot(CAM_F03A, CAM_F03B, LOOK_F03, 16, F04 - F03, 0, 0); // binoculars of the scout leader (spyglass overlay: PassIntroClient)
             case F04 -> PassFilm.shot(CAM_F04A, CAM_F04B, LOOK_F04, 55, F05 - F04, 0, 0);
             case F05 -> PassFilm.shot(CAM_F05A, CAM_F05Z, LOOK_F05, 58, INCOMING - F05, 0, 0);
             case INCOMING -> PassFilm.shot(CAM_INCA, CAM_INCB, LOOK_INC, 62, ENTRANCE - INCOMING, 0, 0);
-            case ENTRANCE -> PassFilm.shot(CAM_F05B, CAM_F05C, LOOK_F05B, 60, F06 - ENTRANCE, 0.4F, 0);
+            case ENTRANCE -> PassFilm.shot(CAM_F05B, CAM_F05C, LOOK_F05B, 64, F06 - ENTRANCE, 0.4F, 0);
             case F06 -> inside(cargo2, new Vector3f(0.2F, 2.7F, 2.0F), new Vector3f(0.1F, 2.65F, 1.2F), new Vector3f(0, 1.8F, -12), 68, CARRIER - F06);
             case CARRIER -> PassFilm.shot(CAM_F06B, CAM_F06C, LOOK_F06B, 66, SCOPE - CARRIER, 0.2F, 0);
             case SCOPE -> PassFilm.shot(CAM_SCOPE, CAM_SCOPE2, LOOK_SCOPE, 7, F07 - SCOPE, 0, 0); // through the sniper's scope (PassIntroClient draws it)
             case F07 -> PassFilm.shot(CAM_F07A, CAM_F07B, LOOK_F07, 50, MUZZLE - F07, 0, 0);
             // beside the barrel: the flash blooms in slow motion, the bullet leaves; the client counts slowed ticks, so the shot is SLOW of its server length
             case MUZZLE -> PassFilm.shot(CAM_F07M, CAM_F07N, LOOK_F07M, 44, slow(BULLET - MUZZLE), 0, 0);
-            case BULLET -> {
-                Entity b = bullet == null ? null : bullet.e;
-                if (b != null) PassFilm.inside(b, new Vector3f(0.12F, 0.18F, -1.3F), new Vector3f(0.08F, 0.15F, -0.9F), new Vector3f(0, 0, 20), 50, slow(FALLEN - BULLET), 0, 0);
-                else PassFilm.shot(CAM_F07C, CAM_F07D, LOOK_F07C, 50, slow(FALLEN - BULLET), 0, 0);
+            case BULLET -> { // R5: just behind and beside the round, looking along its flight; the same ease as the round (Shell.easeOut)
+                if (bullet != null) {
+                    Vec3 d = bullet.b.subtract(bullet.a).normalize(), side = d.cross(new Vec3(0, 1, 0)).normalize();
+                    Vec3 off = d.scale(-1.3).add(side.scale(0.12)).add(0, 0.15, 0);
+                    PassFilm.send(new Intro.Shot(bullet.a.add(off).toVector3f(), bullet.b.add(off).toVector3f(), bullet.b.add(d.scale(20)).toVector3f(), 50, 50,
+                            slow(FALLEN - BULLET), -1, -1, 0, 0)); // world places, no fov change
+
+                } else PassFilm.shot(CAM_F07C, CAM_F07D, LOOK_F07C, 50, slow(FALLEN - BULLET), 0, 0);
             }
             case FALLEN -> PassFilm.shot(CAM_F07C, CAM_F07D, LOOK_F07C, 58, BACK1 - FALLEN, 0, 0);
             case BACK1 -> PassFilm.shot(CAM_BACK1A, CAM_BACK1B, LOOK_BACK1, 48, F08 - BACK1, 0.2F, 0);
             case F08 -> PassFilm.shot(CAM_F08A, CAM_F08B, LOOK_F08, 56, F09 - F08, 0, 0);
             case F09 -> PassFilm.shot(CAM_F09A, CAM_F09B, LOOK_F09, 62, F10 - F09, 0.2F, 0);
             case F10 -> PassFilm.shot(CAM_F10A, CAM_F10B, LOOK_F10, 60, THROWER - F10, 0.2F, 0);
-            case THROWER -> PassFilm.shot(CAM_THROWA, CAM_THROWB, LOOK_THROW, 58, LANDED - THROWER, 0, 0);
+            case THROWER -> PassFilm.shot(CAM_THROWA, CAM_THROWB, LOOK_THROW, 66, LANDED - THROWER, 0, 0);
             case LANDED -> PassFilm.shot(CAM_F10A, CAM_F10B, LOOK_F10, 60, F11 - LANDED, 0.2F, 0);
             case F11 -> PassFilm.shot(CAM_F11A, CAM_F11B, LOOK_F11A, 72, BINO - F11, 0.3F, 0); // a fast sweep over the battlefield onto MLRS crew 1
             case BINO -> PassFilm.shot(CAM_F03A, CAM_F03B, LOOK_F11B, 9, LOOKUP - BINO, 0, 0);
@@ -786,7 +857,8 @@ final class PassIntro implements PassFilm.Script {
             return;
         }
         Vector3f hp = frame(jet, "hardpoint_r", new Vec3(-2.75, -0.4, -1.3));
-        PassFilm.inside(jet, new Vector3f(hp.x + 0.9F, hp.y + 0.55F, hp.z - 2.6F), new Vector3f(hp.x + 0.85F, hp.y + 0.5F, hp.z - 2.3F),
+        // R11: under the wing, behind the missile on the hardpoint and a little inboard; the wing is above the lens, never around it
+        PassFilm.inside(jet, new Vector3f(hp.x + 0.6F, hp.y - 0.55F, hp.z - 2.4F), new Vector3f(hp.x + 0.55F, hp.y - 0.6F, hp.z - 2.1F),
                 new Vector3f(hp.x - 0.5F, hp.y - 34, hp.z + 40), 66, ticks, 0.5F, 0); // 40 degrees down: only loaded map in the picture, no horizon
     }
 
@@ -842,6 +914,35 @@ final class PassIntro implements PassFilm.Script {
         }
     }
 
+    /** R7: real gaits in blocks per second (Actor.GAITS: the feet do not slide), and the ticks for a way at one of them. */
+    static final float GAIT_WALK = 1.23F, GAIT_RUN = 3.58F, GAIT_SPRINT = 5.6F, GAIT_DUCK = 2.6F;
+    private static final int LANDED_TICKS = 16; // Route.LANDED
+
+    static int gait(Vec3 from, List<Vec3> way, float speed) {
+        double len = 0;
+        for (Vec3 p : way) { len += from.distanceTo(p); from = p; }
+        return Math.max(1, (int) Math.ceil(len / speed * 20));
+    }
+
+    /** R7: off the carrier like Stage.getOut, but the run at the real run speed (Stage runs 1.6 to 1.8 times faster). */
+    private static int getOut(Actor a, Vehicle from, List<Vec3> way, float yaw) {
+        Vec3 ground = from.anchor("exit"), in = from.position().subtract(ground).multiply(1, 0, 1).normalize();
+        Vec3 door = new Vec3(ground.x + in.x * 1.5, a.getY(), ground.z + in.z * 1.5), at = ground; // like Vehicle.doorway: 1.5 in, at the bench floor
+        List<Vec3> fine = new ArrayList<>();
+        for (Vec3 to : way) {
+            int n = Math.max(1, (int) Math.ceil(at.distanceTo(to)));
+            for (int i = 1; i <= n; i++) fine.add(at.lerp(to, i / (double) n));
+            at = to;
+        }
+        int walk = gait(a.position(), List.of(door), GAIT_WALK), run = gait(ground, fine, GAIT_RUN), there = walk + LANDED_TICKS + run;
+        a.moveTo(door, walk).play("walk");
+        Stage.later(walk, () -> a.jump(ground, "run"));
+        if (!fine.isEmpty()) Stage.later(walk + 5, () -> a.face(PassFilm.yaw(ground, fine.get(Math.min(2, fine.size() - 1)))));
+        Stage.later(walk + LANDED_TICKS, () -> a.moveAlong(fine, run).play("run").then("kneel_aim"));
+        Stage.later(there + 2, () -> a.face(yaw));
+        return there + 2;
+    }
+
     /** Frame 6: the players jump off the carrier with Glocks and run for the rocks at A back, ducked under fire; there they turn to the Pulpit. */
     private void out() {
         for (int i = 0; i < riders.size(); i++) {
@@ -853,16 +954,16 @@ final class PassIntro implements PassFilm.Script {
             busy.add(a); // no shot before he is in cover and has turned round (C5)
             boolean slips = i % 2 == 1;
             cue(2 + i * 4 + rng.nextInt(3), a, () -> {
-                int there = 44;
+                int there = gait(a.position(), way, GAIT_RUN);
                 try {
-                    if (cargo2 != null) there = Stage.getOut(a, cargo2, "exit", way, yaw, "kneel_aim");
+                    if (cargo2 != null) there = getOut(a, cargo2, way, yaw);
                     else a.moveAlong(way, there).play("run").then("kneel_aim");
                 } catch (RuntimeException e) { // no "exit" anchor: the actor runs from its seat
                     a.moveAlong(way, there).play("run").then("kneel_aim");
                 }
                 cue(14, a, () -> { if (a.moving()) a.play("duck_run"); });            // head down past the burning carrier
                 if (slips) cue(24, a, () -> { if (a.moving()) a.play("stumble>run"); }); // a slip on the ice
-                cue(there + 4, a, () -> { turn(a, yaw); busy.remove(a); });
+                cue(there + 4, a, () -> { if (a.moving()) return; turn(a, yaw); busy.remove(a); }); // P2 may be on his long run already
             });
             ctFire.add(a);
         }
@@ -877,14 +978,15 @@ final class PassIntro implements PassFilm.Script {
         List<Vec3> way = new ArrayList<>();
         for (double[] p : GROUND_P2_RUN) way.add(on(p));
         way.add(on(GROUND_BODY[P2]));
-        p2.moveAlong(way, 350).play("sprint").then("kneel_aim");
-        int[] at = {60, 120, 150, 230, 290};
-        String[] how = {"duck_run", "stumble>run", "sprint", "duck_run", "sprint"};
+        int run = gait(p2.position(), way, GAIT_SPRINT); // R7: a real sprint the whole way (about 19 s), the stumble is short
+        p2.moveAlong(way, run).play("sprint").then("kneel_aim");
+        int[] at = {120, 128, 200};
+        String[] how = {"stumble", "sprint", "sprint"};
         for (int k = 0; k < at.length; k++) {
             String now = how[k];
             cue(at[k], p2, () -> { if (p2.moving()) p2.play(now); });
         }
-        cue(354, p2, () -> turn(p2, PassFilm.yaw(p2.position(), w(FLARE_AT))));
+        cue(run + 4, p2, () -> turn(p2, PassFilm.yaw(p2.position(), w(FLARE_AT))));
     }
 
     /** Frame 9: the pushers come past the south side of the tank to their places (they die there later), one after the other, low. */
@@ -894,8 +996,10 @@ final class PassIntro implements PassFilm.Script {
             Actor a = victims[PU1 + i];
             if (!alive(a)) continue;
             Vec3 to = on(GROUND_BODY[PU1 + i]);
-            cue(i * 9, a, () -> a.moveAlong(List.of(on(new double[]{360, 52, 174.5 + i * 0.6}), to), 48 + i * 4).play("duck_run").then("kneel_aim"));
-            cue(i * 9 + 56, a, () -> turn(a, PassFilm.yaw(a.position(), w(GROUND_COVER[0]))));
+            List<Vec3> way = List.of(on(new double[]{360, 52, 174.5 + i * 0.6}), to);
+            int run = gait(a.position(), way, GAIT_SPRINT); // R7: a real sprint, no faster
+            cue(i * 9, a, () -> a.moveAlong(way, run).play("sprint").then("kneel_aim"));
+            cue(i * 9 + run + 4, a, () -> turn(a, PassFilm.yaw(a.position(), w(GROUND_COVER[0]))));
             tFire.add(a);
         }
     }
@@ -918,15 +1022,14 @@ final class PassIntro implements PassFilm.Script {
         for (int i = 0; i < scouts.size(); i++) {
             Actor a = scouts.get(i);
             List<Vec3> way = new ArrayList<>();
-            for (double[] p : SCOUT_WAY) way.add(top(p[0] + i, p[2] + (i % 2) * 1.5));
+            for (double[] p : SCOUT_PATHS[Math.min(i, SCOUT_PATHS.length - 1)]) way.add(w(p)); // R9: own way on the surface, no overlap
             PassFilm.Role r = roleOf(a);
-            way.add(r != null && r.home != null ? r.home : on(new double[]{GROUND_T_SPAWN[0] - 4 - i * 1.5, GROUND_T_SPAWN[1], GROUND_T_SPAWN[2] - 3}));
-            int run = OWN - RUN + 10 - i * 4, go = i * 4 + rng.nextInt(3);
-            a.calm().lookStraight();
+            if (r != null && r.home != null) way.add(r.home);
+            int walk = 8, run = gait(a.position(), way, GAIT_SPRINT), go = i * 12 + rng.nextInt(3); // R7: the real sprint, about 100 blocks in 18 s
+            a.calm().lookStraight().grounded(false);
             cue(go, a, () -> a.moveAlong(way, run).play("walk").then("idle"));
-            cue(go + 8, a, () -> { if (a.moving()) a.play("sprint"); });
-            if (i == 1) cue(go + 40, a, () -> { if (a.moving()) a.play("stumble>run"); });
-            cue(go + 52, a, () -> { if (a.moving()) a.play("run"); });
+            cue(go + walk, a, () -> { if (a.moving()) a.play("sprint"); });
+            if (i == 1) { cue(go + 60, a, () -> { if (a.moving()) a.play("stumble"); }); cue(go + 72, a, () -> { if (a.moving()) a.play("sprint"); }); }
         }
     }
 
@@ -942,10 +1045,11 @@ final class PassIntro implements PassFilm.Script {
             way.add(r.home.add(1.5, 0, 1));
             // K2: no run to the spawn on camera. They stay at the rocks through frame 17 (the CT side shows them there) and leave only under
             // the far aerial of frame 18; the flight home slows them (tempo), so they are home when the player gets his body
-            int go = F18 - CT_HOME + i++ * 4, n = FLY + 24 - F18 - i * 4;
+            // R7: a real sprint (5.6 blocks a second): they break cover late in the own-team shot and are home at FLY + 24
+            int n = gait(a.position(), way, GAIT_SPRINT), go = Math.max(0, FLY + 24 - CT_HOME - n) + i++ * 4;
             cue(go, a, () -> a.calm().hold(PassFilm.pistolOf(r)).moveAlong(way, n).play("sprint").then("idle"));
         }
-        if (alive(crew2)) { busy.add(crew2); crew2.moveTo(floor(262, 176), 90).play("walk").then("kneel_steady"); }
+        if (alive(crew2)) { busy.add(crew2); crew2.moveTo(floor(262, 176), gait(crew2.position(), List.of(floor(262, 176)), GAIT_WALK)).play("walk").then("kneel_steady"); }
     }
 
     /** The CTs' way home from the rocks at A back: the gully between the two rock walls, then the open snow to the spawn. */
@@ -960,8 +1064,9 @@ final class PassIntro implements PassFilm.Script {
     private void home() {
         for (PassFilm.Role r : PassFilm.CAST) {
             if (!alive(r.actor) || r.home == null || r.actor.moving()) continue; // the CTs on their way home (ctHome) get there in time
-            int ticks = Math.max(34, (int) Math.ceil(r.actor.position().distanceTo(r.home) / 0.22));
-            r.actor.hold(PassFilm.pistolOf(r)).moveTo(r.home, ticks).play("walk").then("idle");
+            boolean far = r.actor.position().distanceTo(r.home) > 3; // R7: the last steps walked, a longer way run, both at the real gait
+            int ticks = gait(r.actor.position(), List.of(r.home), far ? GAIT_RUN : GAIT_WALK);
+            r.actor.hold(PassFilm.pistolOf(r)).moveTo(r.home, ticks).play(far ? "run" : "walk").then("idle");
             r.actor.face(r.yaw);
         }
     }
@@ -1050,7 +1155,7 @@ final class PassIntro implements PassFilm.Script {
             }
             Vec3 aim = b.position().add(rng.nextGaussian() * 0.25, 0.9 + rng.nextDouble() * 0.6, rng.nextGaussian() * 0.25);
             if (!facing(a, aim, 8)) { k[0] = c + turn(a, PassFilm.yaw(a.position(), aim)) + 1; continue; }
-            fire(a, aim, k[1] % 2 == 0);
+            fire(a, aim, true); // R6: every shot is heard (TaCZ shoot_3p at the shooter)
             PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), aim.add(0, -0.6, 0), 4, 0.15, 0.1);
             if (--k[1] > 0) { k[0] = c + (slow ? 12 : 3 + rng.nextInt(3)); continue; }
             k[1] = 2 + rng.nextInt(3);
@@ -1092,8 +1197,8 @@ final class PassIntro implements PassFilm.Script {
         if (Math.abs(y - a.getY()) > 0.6) return;
         Vec3 to = new Vec3(at(x, 0, z).x, y, at(x, 0, z).z);
         float yaw = a.getYRot();
-        a.moveTo(to, 14).play("walk").then("kneel_aim");
-        cue(16, a, () -> turn(a, yaw));
+        a.moveTo(to, 20).play("walk").then("kneel_aim"); // R7: 1.2 blocks at the walk's 1.23 blocks a second
+        cue(22, a, () -> turn(a, yaw));
     }
 
     private Actor pick(List<Actor> from, boolean shooter) {
@@ -1114,7 +1219,7 @@ final class PassIntro implements PassFilm.Script {
         Vec3 m = muzzle(a);
         round(m, at);
         flash(m, at.subtract(m), a.getMainHandItem().isEmpty() ? 1 : 1.6F);
-        PassFilm.gun(a, sound ? "shoot_3p" : "", 110, true); // the gun pack's own shot and TaCZ's flash (PassGunsClient)
+        PassFilm.gun(a, sound ? "shoot_3p" : "", 160, true); // the gun pack's own shot and TaCZ's flash (PassGunsClient)
         a.play("recoil");
     }
 
@@ -1278,7 +1383,7 @@ final class PassIntro implements PassFilm.Script {
             PassFilm.fx(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.STONE.defaultBlockState()), w(PROPS_AT).add(0, 8, -4), 30, 5, 0);
         }
         if (c == DROP) {
-            fall(west, 0.45, 150);
+            fall(west, 1.0, 150); // R4/R16: lands about CRUSH + 4, inside the ENTRANCE shot
             reveal(west, s -> !s.isAir() && !prop(s));
             PassFilm.sound("pass_rumble", 0, false, 3);
             PassFilm.shake(0.8F, 30);
@@ -1319,10 +1424,14 @@ final class PassIntro implements PassFilm.Script {
     private void fall(List<String> groups, double push, int budget) {
         var a = PassFilm.ambush();
         Map<Long, Integer> pile = new HashMap<>(), low = new HashMap<>();
+        Map<Long, List<Long>> under = new HashMap<>(); // R4: the pile cells of each column, shown when a piece lands on them
         List<long[]> solid = new ArrayList<>();
         for (String g : groups.contains("west_arch") ? groups : List.of("land")) for (long[] c : a.groups().getOrDefault(g, List.of())) {
             BlockPos l = BlockPos.of(c[0]);
-            if (a.palette().get((int) c[1]).isAir()) pile.merge(BlockPos.asLong(l.getX(), 0, l.getZ()), l.getY(), Math::max);
+            if (a.palette().get((int) c[1]).isAir()) {
+                pile.merge(BlockPos.asLong(l.getX(), 0, l.getZ()), l.getY(), Math::max);
+                under.computeIfAbsent(BlockPos.asLong(l.getX(), 0, l.getZ()), k -> new ArrayList<>()).add(local(c[0]).asLong());
+            }
         }
         for (String g : groups) for (long[] c : a.groups().getOrDefault(g, List.of())) {
             BlockPos l = BlockPos.of(c[0]);
@@ -1342,7 +1451,9 @@ final class PassIntro implements PassFilm.Script {
             String snbt = "{block_state:{Name:\"" + BuiltInRegistries.BLOCK.getKey(a.palette().get((int) c[1]).getBlock()) + "\"},teleport_duration:1,"
                     + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[3f,3f,3f]}}";
             Entity e = PassFilm.prop("block_display", snbt, at, 0, 0);
-            if (e != null) pieces.add(new Piece(e, floor - 1, push));
+            List<Long> cells = new ArrayList<>();
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) cells.addAll(under.getOrDefault(BlockPos.asLong(l.getX() + dx, 0, l.getZ() + dz), List.of()));
+            if (e != null) pieces.add(new Piece(e, floor - 1, push, cells));
         }
     }
 
@@ -1350,11 +1461,13 @@ final class PassIntro implements PassFilm.Script {
     private static final class Piece {
         final Entity e;
         final double floor;
+        final List<Long> pile;
         double vy;
 
-        Piece(Entity e, double floor, double push) {
+        Piece(Entity e, double floor, double push, List<Long> pile) {
             this.e = e;
             this.floor = floor;
+            this.pile = pile;
             vy = push;
         }
 
@@ -1367,6 +1480,7 @@ final class PassIntro implements PassFilm.Script {
                 p = new Vec3(p.x, floor, p.z);
                 vy = 0;
                 PassFilm.fx(ParticleTypes.POOF, p.add(1.5, 1, 1.5), 4, 0.8, 0.03);
+                if (!pile.isEmpty()) PassFilm.undo(pile); // R4: the pile under it is there the moment it lands (no piece hangs over air)
             }
             e.moveTo(p.x, p.y, p.z, e.getYRot(), e.getXRot());
             return false;
@@ -1384,7 +1498,7 @@ final class PassIntro implements PassFilm.Script {
         final Vec3 a, b;
         final int from, to;
         double arc;
-        boolean fast, flare;
+        boolean fast, flare, slowing;
         String model, item = "{id:\"minecraft:iron_nugget\",count:1}";
         float scale = 0.8F;
         net.minecraft.core.particles.ParticleOptions trail;
@@ -1403,6 +1517,9 @@ final class PassIntro implements PassFilm.Script {
         Shell arc(double h) { arc = h; return this; }
 
         Shell fast() { fast = true; return this; }
+
+        /** Slows down like a camera shot eases (u(2-u)): the bullet camera keeps it in the middle (R5). */
+        Shell easeOut() { slowing = true; return this; }
 
         Shell flare() { flare = true; return this; }
 
@@ -1442,7 +1559,7 @@ final class PassIntro implements PassFilm.Script {
                 return a.scale(v * v * v).add(c1.scale(3 * v * v * u)).add(c2.scale(3 * v * u * u)).add(b.scale(u * u * u));
             }
             if (via != null) return a.scale((1 - u) * (1 - u)).add(via.scale(2 * u * (1 - u))).add(b.scale(u * u));
-            float s = fast ? u * u : u;
+            float s = fast ? u * u : slowing ? u * (2 - u) : u;
             return a.lerp(b, s).add(0, arc * 4 * s * (1 - s), 0);
         }
 

@@ -179,6 +179,33 @@ public final class UltimateFxWorld {
 
         Puff solid() { hasPhysics = true; setSize(0.15F, 0.15F); return this; }
 
+        /**
+         * Vanilla's move, without its freeze: Particle.move stops a particle for good once its vertical move is blocked, so a chunk that
+         * hits an overhang or a ceiling on the way up hung in the air until its life ended (R4). Here a blocked climb only loses its
+         * vertical speed and falls again; the ground stops the fall (onGround), sideways walls stop that axis.
+         */
+        @Override public void move(double dx, double dy, double dz) {
+            if (!hasPhysics) {
+                super.move(dx, dy, dz);
+                return;
+            }
+            double ox = dx, oy = dy, oz = dz;
+            if ((dx != 0 || dy != 0 || dz != 0) && dx * dx + dy * dy + dz * dz < 100) {
+                Vec3 v = Entity.collideBoundingBox(null, new Vec3(dx, dy, dz), getBoundingBox(), level, java.util.List.of());
+                dx = v.x;
+                dy = v.y;
+                dz = v.z;
+            }
+            if (dx != 0 || dy != 0 || dz != 0) {
+                setBoundingBox(getBoundingBox().move(dx, dy, dz));
+                setLocationFromBoundingbox();
+            }
+            onGround = oy != dy && oy < 0;
+            if (oy != dy) yd = 0;
+            if (ox != dx) xd = 0;
+            if (oz != dz) zd = 0;
+        }
+
         Puff still() { roll = oRoll = 0; return this; }
 
         Puff after(int ticks) { wait = ticks; return this; }

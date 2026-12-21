@@ -61,7 +61,7 @@ final class PassEnding implements PassFilm.Script {
     static final int B_BLAST = 4, B_BREAK = 28, B_FALL = 32, B_WIDE = 26, B_LAST = 100;
     /** Falling-block entities: the pier (its skin, every second cell) and the deck (spread over the waves). Guests froze on ~1000 at once. */
     static final int FALL_TICKS = 28, PIER_CAP = 240, DECK_CAP = 260;
-    static final double[] CAM_B1 = {297.8, 34.2, 241.3}, CAM_B2 = {297.1, 34.1, 241.8}, LOOK_B1 = {285.5, 38, 248.5},
+    static final double[] CAM_B1 = {297.8, 34.6, 241.3}, CAM_B2 = {297.1, 35.2, 241.8}, LOOK_B1 = {285.5, 38, 248.5},
             CAM_B3 = {332.5, 80, 256.5}, CAM_B4 = {329.5, 78.5, 255.6}, LOOK_B3 = {285.5, 58, 248.5},
             CAM_B5 = {236.5, 87, 256.5}, CAM_B6 = {238.5, 88.5, 257}, LOOK_B5 = {285.5, 52, 248.5};
     /** Round 2 viaduct (pass_build.py railway, ANCHORS.md "Viaduct"): B pier x 283..287, z 246..250 up to the deck (foot under the gorge floor stays);
@@ -70,24 +70,27 @@ final class PassEnding implements PassFilm.Script {
     static final int[] PIER = {283, 287, 246, 250, 31, 78}, DECK = {281, 289, 232, 263, 64, 86}, KEEP_B = {280, 290, 230, 265, 24, 88};
     static final int DECK_MID = 248, PIER_BASE = 35;
     static final double[] PIER_FOOT = {285.5, 33, 248.5}, PIER_MID = {285.5, 55, 248.5};
+    /** R12: in B the MLRS stands on the gorge road just east of the pier (along the road, north-south); the bridge falls over onto it. */
+    static final double[] MLRS_B = {293.5, 30, 244.5};
+    static final float YAW_MLRS_B = 180;
+    /** R12: from B_TRUCK the camera stands east of the road, out of the fall, and watches the bridge come down on the truck. */
+    static final int B_TRUCK = 56;
+    static final double[] CAM_B7 = {302, 47, 236}, CAM_B8 = {302.6, 47.6, 235.4}, LOOK_B7 = {291, 38, 246};
     // TIME and CT_ELIM: the Chinook (local coordinates, docs/plan_map2/ANCHORS.md "Reinforcement ending").
-    // Cuts, touchdown, ramp, soldiers out (one every H_FILE ticks), last shot, hands up.
-    static final int H_CUT2 = 70, H_LAND = 120, H_RAMP = 121, H_OUT = 123, H_FILE = 3, H_FINAL = 127, H_HANDS = 160;
+    // Cuts, touchdown, ramp, soldiers out (one every H_FILE ticks), last shot. The descent is slow (R14): at most 0.65 blocks a tick (was 1.0).
+    static final int H_CUT2 = 70, H_LAND = 116, H_RAMP = 117, H_OUT = 120, H_FILE = 2, H_FINAL = 122;
     /** Flight: tick, x, y, z, pitch (nose down +). A long slow approach over the west ridge, the flare (nose up) over the basin, a soft touchdown.
      * Rotors and body clear the rock on every half tick (film_cam_check.heli: the schematic, the body as a box; front = east, yaw -90). */
-    static final double[][] HELI = {{0, 140, 124, 209, 6}, {28, 180, 112, 209, 6}, {54, 206, 99, 209, 3}, {74, 219, 86, 209, -6},
-            {90, 223.5, 69, 209, -13}, {104, 225.6, 57.5, 209, -7}, {114, 226, 53, 209, -2}, {120, 226, 52, 209, 0}};
+    static final double[][] HELI = {{0, 160, 119.5, 209, 6}, {16, 184, 110.5, 209, 5}, {32, 204, 100.5, 209, 3}, {44, 215, 93.5, 209, 0},
+            {58, 220.5, 85, 209, -5}, {72, 223.5, 76.5, 209, -9}, {86, 225.2, 68, 209, -10}, {98, 225.8, 61, 209, -6}, {108, 226, 55.8, 209, -2},
+            {116, 226, 52, 209, 0}};
     private static final float HELI_YAW = -90;
     static final double[] CAM_H1 = {175, 104, 186}, CAM_H1B = {203, 90, 190}, CAM_H2 = {234, 84, 194}, CAM_H2B = {238, 56, 196},
             CAM_H3 = {219.5, 58.0, 197.5}, CAM_H3B = {219.6, 57.4, 199.0}, LOOK_H3 = {220, 53.5, 210}, LAND_H = {226, 52, 209};
-    /** Living CTs (at most 5) and, in TIME, living T (at most 3); they watch the heli. */
-    static final double[][] GROUND_C = {{238.5, 52, 204.5}, {238.5, 52, 212.5}, {239.5, 52, 206.5}, {239.5, 52, 214.5}, {237.5, 52, 216.5}};
-    static final double[][] GROUND_T = {{220.5, 52, 220.5}, {223.5, 52, 220.5}, {217.5, 52, 220.5}};
-    /** The soldiers' knees, 4-9 blocks from the ramp, farthest first so the whole file kneels before the end: CT_ELIM round the tail, each covering his own sector; TIME between the ramp and the T. */
-    static final double[][] GROUND_S = {{221.5, 52, 204.5}, {221.5, 52, 213.5}, {219.5, 52, 205.5}, {219.5, 52, 212.5}, {218.5, 52, 207.5}, {218.5, 52, 210.5}};
-    static final double[][] GROUND_R = {{217.5, 52, 214.5}, {226.5, 52, 214.5}, {216.5, 52, 211.5}, {224.5, 52, 214.5}, {218.5, 52, 213.5}, {221.5, 52, 213.5}};
-    /** Walking pace of the file, blocks per tick (a walk is 0.22): slow, weapons up. */
-    static final double FILE_PACE = 0.22;
+    /** The soldiers' marks in a half ring 3.4 blocks round the ramp (west of it), one sector each. No player stand-ins here (R15). */
+    static final double[][] GROUND_S = {{220.9, 52, 212.2}, {219.5, 52, 211.2}, {218.8, 52, 209.9}, {218.8, 52, 208.1}, {219.5, 52, 206.8}, {220.9, 52, 205.8}};
+    /** Pace of the crouched file, blocks per tick: carry_ready_duck is 2.6 blocks/s (FX), so the feet match the ground. */
+    static final double FILE_PACE = 0.13;
     /** Soldiers: one skin field each (textures value, "" = Steve). */
     static final String[] SKINS = {PassSkins.ct(16), PassSkins.ct(17), PassSkins.ct(18), PassSkins.ct(19), PassSkins.ct(20), PassSkins.ct(21)};
 
@@ -97,7 +100,7 @@ final class PassEnding implements PassFilm.Script {
     private final Kind kind;
     private final RandomSource rng = RandomSource.create(7);
     private Vehicle mlrs, heli;
-    private final List<Actor> ts = new ArrayList<>(), cts = new ArrayList<>(), troops = new ArrayList<>();
+    private final List<Actor> troops = new ArrayList<>();
     private int round;
 
     private PassEnding(Kind kind) { this.kind = kind; }
@@ -139,7 +142,7 @@ final class PassEnding implements PassFilm.Script {
         double[] heli0 = {HELI[0][1], HELI[0][2], HELI[0][3]}, heliMid = {HELI[3][1], HELI[3][2], HELI[3][3]};
         double[][][] pairs = switch (kind) {
             case A -> new double[][][]{{CAM_A1, LOOK_A1}, {CAM_A3, LOOK_A3}};
-            case B -> new double[][][]{{CAM_B1, LOOK_B1}, {CAM_B3, LOOK_B3}, {CAM_B5, LOOK_B5}};
+            case B -> new double[][][]{{CAM_B1, LOOK_B1}, {CAM_B3, LOOK_B3}, {CAM_B7, LOOK_B7}, {CAM_B5, LOOK_B5}};
             case ELIM -> new double[][][]{{CAM_E1, LOOK_A1}, {CAM_E2, BOMB_E}, {CAM_A1, LOOK_A1}, {CAM_A3, LOOK_A3}};
             case TIME, CT_ELIM -> new double[][][]{{CAM_H1, heli0}, {CAM_H1, heliMid}, {CAM_H2, LAND_H}, {CAM_H3, LOOK_H3}};
         };
@@ -167,19 +170,12 @@ final class PassEnding implements PassFilm.Script {
             case B -> {
                 FALLING.clear();
                 dropped = 0;
+                crushed = false;
+                mlrs = PassFilm.swap(v -> v.kind.id.startsWith("pass_mlrs"), Vehicle.Type.MLRS.id, ground(MLRS_B), YAW_MLRS_B);
                 for (int x = KEEP_B[0]; x <= KEEP_B[1]; x++) for (int z = KEEP_B[2]; z <= KEEP_B[3]; z++) for (int y = KEEP_B[4]; y <= KEEP_B[5]; y++) keep(x, y, z);
             }
             case TIME, CT_ELIM -> {
-                List<PassFilm.Role> living = new ArrayList<>(PassFilm.CAST);
-                for (PassFilm.Role r : living) { // doubles on the marks, watching the heli come in (west); more than there are marks: not shown
-                    double[][] marks = r.t ? GROUND_T : GROUND_C;
-                    List<Actor> side = r.t ? ts : cts;
-                    int n = PassFilm.testing() ? 3 : 1;
-                    for (int i = 0; i < n && side.size() < marks.length; i++) side.add(PassFilm.twin(r.skin, ground(marks[side.size()]), 90).play("idle"));
-                }
-                if (kind == Kind.TIME && cts.isEmpty()) // test: two Steve CTs
-                    for (int i = 0; i < 2; i++) cts.add(PassFilm.npc(46 + i, PassSkins.ct(22 + i), ground(GROUND_C[i]), 90).hold(PassFilm.gun("tacz:m4a1")).play("idle"));
-                if (kind == Kind.TIME && ts.isEmpty()) ts.add(PassFilm.npc(39, PassSkins.t(17), ground(GROUND_T[0]), 90).hold(PassFilm.gun("tacz:ak47")).play("idle"));
+                // R15: no stand-ins of the players here: the soldiers come as support, the players are elsewhere on the map
                 heli = PassFilm.vehicle(Vehicle.Type.CHINOOK.id, heliAt(0), HELI_YAW);
                 if (heli != null) {
                     heli.play("drive");
@@ -361,7 +357,8 @@ final class PassEnding implements PassFilm.Script {
                 PassFilm.sound("pass_gravel", w(PIER_MID));
                 PassFilm.fx(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.STONE_BRICKS.defaultBlockState()), w(PIER_MID), 80, 3, 0);
             }
-            case B_WIDE -> PassFilm.shot(CAM_B3, CAM_B4, LOOK_B3, 70, B_LAST - B_WIDE, 0.8F, 0);
+            case B_WIDE -> PassFilm.shot(CAM_B3, CAM_B4, LOOK_B3, 70, B_TRUCK - B_WIDE, 0.8F, 0);
+            case B_TRUCK -> PassFilm.shot(CAM_B7, CAM_B8, LOOK_B7, 66, B_LAST - B_TRUCK, 0.8F, 0);
             case B_BREAK -> {
                 PassFilm.sound("pass_rumble", 0, false, 3);
                 PassFilm.sound("pass_blast", w(PIER_MID));
@@ -373,6 +370,12 @@ final class PassEnding implements PassFilm.Script {
         }
         if (c >= B_FALL && c < B_FALL + FALL_TICKS) fall(c, true);
         if (c == B_FALL + 6 || c == B_FALL + 18) PassFilm.sound("pass_rumble", 0, false, 3);
+        if (!crushed && c > B_BREAK && hitsTruck()) crush(true);
+        if (crushed && mlrs != null) { // the buried truck burns
+            Vec3 t = mlrs.position();
+            for (int i = 0; i < 4; i++) PassFilm.fx(ParticleTypes.FLAME, t.add(rng.nextGaussian() * 0.8, 0.6 + rng.nextDouble() * 2, rng.nextGaussian() * 3), 3, 0.3, 0.02);
+            if (c % 3 == 0) PassFilm.fx(ParticleTypes.LARGE_SMOKE, t.add(0, 3, 0), 5, 0.8, 0.05);
+        }
         landed(false);
         if (c >= B_BREAK + 20 && c % 3 == 0) // the dust of the fall hangs in the gorge
             PassFilm.fx(ParticleTypes.CAMPFIRE_COSY_SMOKE, w(new double[]{287.5, 33, 248}).add(rng.nextGaussian() * 4, 0, rng.nextGaussian() * 10), 3, 2, 0.02);
@@ -381,6 +384,34 @@ final class PassEnding implements PassFilm.Script {
 
     private int last = -1;
     private boolean broken;
+    private static boolean crushed;
+
+    /** A falling piece of the bridge is in the truck (its box: 1.3 to the side, 4.2 along the road, 3.4 high). */
+    private boolean hitsTruck() {
+        if (mlrs == null) return false;
+        Vec3 t = mlrs.position();
+        for (Piece f : FALLING)
+            if (!f.e.isRemoved() && Math.abs(f.e.getX() - t.x) < 1.8 && Math.abs(f.e.getZ() - t.z) < 4.7 && f.e.getY() < t.y + 3.6) return true;
+        return false;
+    }
+
+    /** R12: the bridge comes down on the MLRS: its ammunition goes up under the rubble, the wreck stays buried and burning. */
+    private void crush(boolean show) {
+        crushed = true;
+        Vec3 t = mlrs != null ? mlrs.position() : ground(MLRS_B);
+        if (show) {
+            Vec3 core = t.add(0, 1.8, 0);
+            PassIntro.explode(core, 6F);
+            PassIntro.blast(core, 6);
+            PassIntro.boom(core, 3.5F, 30);
+            PassFilm.sound("pass_blast", core);
+            PassFilm.sound("pass_metal_hit", core);
+            PassFilm.shake(1.2F, 20);
+            PassSmoke.cloud(PassFilm.level.getServer(), core.add(0, 4, 0), 5, 80);
+        }
+        mlrs = PassFilm.swap(v -> v.kind.id.startsWith("pass_mlrs"), Vehicle.Type.MLRS_WRECK.id, t, YAW_MLRS_B);
+        wreckA = true;                                   // reset() puts the MLRS back whole on A
+    }
 
     /** Falling blocks of this ending that are still in the air, with what they are: where one lands, its block is put (rubble). */
     private record Piece(FallingBlockEntity e, BlockState state) {}
@@ -413,7 +444,7 @@ final class PassEnding implements PassFilm.Script {
             boolean skin = x == PIER[0] || x == PIER[1] || z == PIER[2] || z == PIER[3];
             boolean piece = show && y > PIER_BASE && skin && (x + y + z & 1) == 0 && dropped < PIER_CAP;
             double h = y - PIER_BASE;
-            drop(p, s, new Vec3(0.006 * h + rng.nextGaussian() * 0.02, -0.02, rng.nextGaussian() * 0.02), piece);
+            drop(p, s, new Vec3(0.008 * h + rng.nextGaussian() * 0.02, -0.02, rng.nextGaussian() * 0.02), piece);
             if (show && y <= PIER_BASE && (x + z) % 2 == 0) PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, s), Vec3.atCenterOf(p), 8, 0.6, 0.3);
         }
         if (show) PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()), foot.add(0, 3, 0), 200, 3, 0.4);
@@ -441,7 +472,7 @@ final class PassEnding implements PassFilm.Script {
             }
             boolean piece = quota > 0 && i * quota / ring.size() != (i + 1) * quota / ring.size(); // evenly spread over the ring
             double toMid = Math.signum(mid - (p.getZ() - at(0, 0, 0).z)) * 0.03;           // the spans fold in towards the gap
-            drop(p, s, new Vec3(rng.nextGaussian() * 0.03, 0, toMid + rng.nextGaussian() * 0.02), piece);
+            drop(p, s, new Vec3(0.16 + rng.nextDouble() * 0.12, 0, toMid + rng.nextGaussian() * 0.02), piece); // R12: and over sideways onto the road (east)
             if (show && !piece && i % 4 == 0) PassFilm.fx(new BlockParticleOption(ParticleTypes.BLOCK, s), Vec3.atCenterOf(p), 6, 0.6, 0.1);
         }
     }
@@ -485,25 +516,9 @@ final class PassEnding implements PassFilm.Script {
                 PassFilm.shake(0.3F, 8);
             }
             case H_FINAL -> PassFilm.shot(CAM_H3, CAM_H3B, LOOK_H3, 64, LENGTH_CT - H_FINAL, 0, 0);
-            case H_HANDS -> { // TIME: the soldiers are on them; the T drop their guns and raise their hands, one after the other
-                for (int i = 0; i < ts.size(); i++) {
-                    Actor a = ts.get(i);
-                    Stage.later(i * 4, () -> a.hold(ItemStack.EMPTY).play("arms_wide"));
-                }
-            }
             default -> {}
         }
         if (c >= H_OUT && c < H_OUT + H_FILE * SKINS.length && (c - H_OUT) % H_FILE == 0) out((c - H_OUT) / H_FILE);
-        // the survivors follow the heli with their eyes, each a little late (not in step); the T turn to the soldiers coming out
-        if (heli != null && c % 4 == 0) {
-            for (int i = 0; i < cts.size(); i++) if ((c / 4 + i) % 3 != 0) cts.get(i).lookAt(heli.position().add(0, 2, 0));
-            for (Actor a : ts) a.lookAt(c >= H_OUT ? heli.anchor("ramp").add(0, 1.5, 0) : heli.position().add(0, 2, 0));
-        }
-        if (c == H_OUT && heli != null) for (Actor a : ts) a.face(PassFilm.yaw(a.position(), heli.anchor("ramp")));
-        if (c == H_CUT2 + 20) for (int i = 0; i < cts.size(); i++) { // the survivors shift as it comes down, each in his own time
-            Actor a = cts.get(i);
-            Stage.later(i * 7, () -> a.face(PassFilm.yaw(a.position(), w(LAND_H)) + (a.getId() % 2 == 0 ? 6 : -6)));
-        }
         // downwash: snow and dust thrown up round the landing place while it comes down
         if (c >= H_LAND - 26 && c < H_LAND + 20 && c % 2 == 0) {
             Vec3 at = w(LAND_H);
@@ -513,19 +528,19 @@ final class PassEnding implements PassFilm.Script {
         }
     }
 
-    /** Soldier i comes out of the dark hold, down the ramp in the file, weapon up, to his knee; there he turns to his sector (CT_ELIM: outwards
-     * from the tail; TIME: at the nearest T). */
+    /** Soldier i comes out of the dark hold, down the ramp in a crouched file, rifle in both hands at low ready, to his mark; there he turns
+     * to his sector (straight out from the ramp) and, in CT_ELIM, goes down on a knee. */
     private void out(int i) {
         if (heli == null) return;
         boolean time = kind == Kind.TIME;
-        Vec3 to = ground((time ? GROUND_R : GROUND_S)[i]), ramp = heli.anchor("ramp"), hold = heli.anchor("hold");
+        Vec3 to = ground(GROUND_S[i]), ramp = heli.anchor("ramp"), hold = heli.anchor("hold");
         Actor a = PassFilm.npc(40 + i, SKINS[i], hold, HELI_YAW + 180).hold(PassFilm.gun("tacz:m4a1"));
         int ticks = (int) Math.ceil((hold.distanceTo(ramp) + ramp.distanceTo(to)) / FILE_PACE);
-        a.moveAlong(List.of(ramp, to), ticks).play("walk").then(time ? "stand_aim" : "kneel_aim");
+        a.grounded(false).moveAlong(List.of(ramp, to), ticks).play("carry_ready_duck").then("carry_ready_idle"); // R13: two hands, low ready (FX)
         Vec3 look = to.add(to.subtract(ramp).normalize().scale(10));                                    // his sector: straight out from the ramp
-        if (time && !ts.isEmpty()) look = ts.stream().min((p, q) -> Double.compare(p.distanceToSqr(to), q.distanceToSqr(to))).get().position();
         float sector = PassFilm.yaw(to, look);
         Stage.later(ticks + 1, () -> a.face(sector));
+        if (!time) Stage.later(ticks + 5, () -> a.play("kneel_aim"));                                 // CT_ELIM: down on a knee, covering
         troops.add(a);
     }
 
@@ -569,10 +584,9 @@ final class PassEnding implements PassFilm.Script {
             if (!broken) breakPier(false);
             for (int c = Math.max(last + 1, B_FALL); c < B_FALL + FALL_TICKS; c++) fall(c, false);
             landed(true);
+            if (!crushed) crush(false);
             dropped = 0;
         }
-        ts.clear();
-        cts.clear();
         troops.clear();
     }
 
@@ -598,10 +612,14 @@ final class PassEnding implements PassFilm.Script {
             PassFilm.undo(new ArrayList<>(MINE));
             MINE.clear();
         }
+        Vehicle moved = PassFilm.parked(Vehicle.Type.MLRS.id); // B stopped before the crush: the whole truck still on the gorge road
+        if (moved != null && moved.position().distanceTo(ground(PassIntro.GROUND_MLRS)) > 1)
+            PassFilm.swap(v -> v.kind == Vehicle.Type.MLRS, Vehicle.Type.MLRS.id, ground(PassIntro.GROUND_MLRS), PassIntro.YAW_MLRS);
         if (wreckA) {
             Vehicle w = PassFilm.parked(Vehicle.Type.MLRS_WRECK.id);
-            if (w != null) PassFilm.swap(v -> v.kind == Vehicle.Type.MLRS_WRECK, Vehicle.Type.MLRS.id, w.position(), w.getYRot());
+            if (w != null) PassFilm.swap(v -> v.kind == Vehicle.Type.MLRS_WRECK, Vehicle.Type.MLRS.id, ground(PassIntro.GROUND_MLRS), PassIntro.YAW_MLRS);
             wreckA = false;
+            crushed = false;
         }
     }
 }

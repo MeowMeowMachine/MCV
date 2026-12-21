@@ -74,7 +74,8 @@ public final class Actor extends LivingEntity implements GeoEntity {
     /** Ground speed in blocks per second at which the feet do not slide, from actor_anims.py. */
     static final float WALK = 1.23F, RUN = 3.58F;
     /** The same for the other gaits (actor_anims.py): sprint, duck_run (crouched under fire), stumble (a misstep while running). */
-    static final java.util.Map<String, Float> GAITS = java.util.Map.of("walk", WALK, "run", RUN, "sprint", 5.6F, "duck_run", 2.6F, "stumble", 3.0F);
+    static final java.util.Map<String, Float> GAITS = java.util.Map.of("walk", WALK, "run", RUN, "sprint", 5.6F, "duck_run", 2.6F, "stumble", 3.0F,
+            "carry_ready", WALK, "carry_ready_duck", 2.6F);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final NonNullList<ItemStack> hands = NonNullList.withSize(2, ItemStack.EMPTY), armor = NonNullList.withSize(4, ItemStack.EMPTY);
@@ -154,7 +155,9 @@ public final class Actor extends LivingEntity implements GeoEntity {
         if (points.isEmpty()) return this;
         List<Vec3> all = new ArrayList<>(points);
         all.addFirst(position());
-        return go(Route.curve(all, ticks, false, false, 0.3));
+        go(Route.curve(all, ticks, false, false, 0.3));
+        onFeet = grounded;
+        return this;
     }
 
     /** Animation for the moment the running movement ends, for example moveTo(p, 40).play("run").then("kneel_aim"). Not for jump. */
@@ -166,6 +169,7 @@ public final class Actor extends LivingEntity implements GeoEntity {
     /** Leaves the vehicle or an edge with jump_down (1 s, on the ground after 0.55 s), then goes on with the animation after. */
     public Actor jump(Vec3 to, String after) {
         go(Route.jump(position(), to));
+        onFeet = false;
         entityData.set(LAND, to.toVector3f());
         return play("jump_down>" + after);
     }
@@ -293,6 +297,32 @@ public final class Actor extends LivingEntity implements GeoEntity {
         return play("sit_sway_" + (1 + Math.floorMod(seat * 7, 4)));
     }
 
+    /**
+     * Walks keep the feet on the ground (default true): each tick the route's place drops or climbs to the top of the highest block under
+     * it, snow layers by their visible height, within 2 blocks up and 1 down (a vehicle floor or a ramp further above the ground is left
+     * alone). false: the route as given, for walks on vehicles. Set it before moveTo / moveAlong.
+     */
+    public Actor grounded(boolean on) {
+        grounded = on;
+        return this;
+    }
+
+    private boolean grounded = true, onFeet;
+
+    /** Top of the highest block at x z between y + 2 and y - 1 (barriers and things without collision do not count, snow layers do), or y. */
+    private double ground(Vec3 at) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos(Mth.floor(at.x), Mth.floor(at.y + 2), Mth.floor(at.z));
+        for (int i = 0; i < 4; i++, p.move(0, -1, 0)) {
+            net.minecraft.world.level.block.state.BlockState b = level().getBlockState(p);
+            if (b.isAir() || b.is(net.minecraft.world.level.block.Blocks.BARRIER)) continue;
+            var shape = b.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock ? b.getShape(level(), p) : b.getCollisionShape(level(), p);
+            if (shape.isEmpty()) continue;
+            double top = p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+            if (top <= at.y + 2 && top >= at.y - 1) return top;
+        }
+        return at.y;
+    }
+
     private Actor go(Route r) {
         if (isPassenger()) {
             stopRiding();
@@ -376,7 +406,8 @@ public final class Actor extends LivingEntity implements GeoEntity {
         if (route == null) return;
         routeTick += tempo;
         double u = Math.min(1, routeTick / (double) route.ticks());
-        setPos(route.at().apply(u));
+        Vec3 at = route.at().apply(u);
+        setPos(onFeet && !isPassenger() ? new Vec3(at.x, ground(at), at.z) : at);
         float to = route.heading().apply(u);
         if (!Float.isNaN(to)) aim = to;
         if (u >= 1) {
